@@ -71,7 +71,7 @@ struct libvsbsdl_internal_partition
 	 */
 	size64_t size;
 
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSBSDL_MULTI_THREAD_SUPPORT )
 	/* The read/write lock
 	 */
 	libcthreads_read_write_lock_t *read_write_lock;

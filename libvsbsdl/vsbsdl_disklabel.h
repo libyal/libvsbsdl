@@ -19,8 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#if !defined( _VSMBR_DISK_LABEL_H )
-#define _VSMBR_DISK_LABEL_H
+#if !defined( _VSBSDL_DISKLABEL_H )
+#define _VSBSDL_DISKLABEL_H
 
 #include <common.h>
 #include <types.h>
@@ -29,9 +29,9 @@
 extern "C" {
 #endif
 
-typedef struct vsmbr_disklabel_header vsmbr_disklabel_header_t;
+typedef struct vsbsdl_disklabel_header vsbsdl_disklabel_header_t;
 
-struct vsmbr_disklabel_header
+struct vsbsdl_disklabel_header
 {
 	/* The signature
 	 * Consists of 4 bytes
@@ -180,5 +180,5 @@ struct vsmbr_disklabel_header
 }
 #endif
 
-#endif /* !defined( _VSMBR_DISK_LABEL_H ) */
+#endif /* !defined( _VSBSDL_DISKLABEL_H ) */
 

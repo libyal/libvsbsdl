@@ -43,14 +43,14 @@
 int vsbsdl_test_io_handle_initialize(
      void )
 {
-	libcerror_error_t *error        = NULL;
+	libcerror_error_t *error         = NULL;
 	libvsbsdl_io_handle_t *io_handle = NULL;
-	int result                      = 0;
+	int result                       = 0;
 
 #if defined( HAVE_VSBSDL_TEST_MEMORY )
-	int number_of_malloc_fail_tests = 1;
-	int number_of_memset_fail_tests = 1;
-	int test_number                 = 0;
+	int number_of_malloc_fail_tests  = 1;
+	int number_of_memset_fail_tests  = 1;
+	int test_number                  = 0;
 #endif
 
 	/* Test regular cases
@@ -276,9 +276,9 @@ on_error:
 int vsbsdl_test_io_handle_clear(
      void )
 {
-	libcerror_error_t *error        = NULL;
+	libcerror_error_t *error         = NULL;
 	libvsbsdl_io_handle_t *io_handle = NULL;
-	int result                      = 0;
+	int result                       = 0;
 
 	/* Initialize test
 	 */

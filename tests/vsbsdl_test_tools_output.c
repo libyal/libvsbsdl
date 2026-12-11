@@ -91,11 +91,14 @@ int main(
 	 "vsbsdltools_output_initialize",
 	 vsbsdl_test_tools_output_initialize )
 
-	/* TODO add tests for vsbsdltools_output_copyright_fprint */
+	/* TODO add tests for vsbsdltools_output_copyright_fprint
+	 */
 
-	/* TODO add tests for vsbsdltools_output_version_fprint */
+	/* TODO add tests for vsbsdltools_output_version_fprint
+	 */
 
-	/* TODO add tests for vsbsdltools_output_version_detailed_fprint */
+	/* TODO add tests for vsbsdltools_output_version_detailed_fprint
+	 */
 
 	return( EXIT_SUCCESS );
 

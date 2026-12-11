@@ -85,7 +85,7 @@ int vsbsdl_test_disklabel_initialize(
 	int result                       = 0;
 
 #if defined( HAVE_VSBSDL_TEST_MEMORY )
-	int number_of_malloc_fail_tests  = 1;
+	int number_of_malloc_fail_tests  = 2;
 	int number_of_memset_fail_tests  = 1;
 	int test_number                  = 0;
 #endif
@@ -313,9 +313,15 @@ on_error:
 int vsbsdl_test_disklabel_read_data(
      void )
 {
-	libcerror_error_t *error         = NULL;
-	libvsbsdl_disklabel_t *disklabel = NULL;
-	int result                       = 0;
+	libcdata_array_t *safe_partition_entries = NULL;
+	libcerror_error_t *error                 = NULL;
+	libvsbsdl_disklabel_t *disklabel         = NULL;
+	int result                               = 0;
+
+#if defined( HAVE_VSBSDL_TEST_MEMORY )
+	int number_of_malloc_fail_tests          = 5;
+	int test_number                          = 0;
+#endif
 
 	/* Initialize test
 	 */
@@ -455,11 +461,11 @@ int vsbsdl_test_disklabel_read_data(
 	libcerror_error_free(
 	 &error );
 
-#if defined( HAVE_VSBSDL_TEST_MEMORY )
-
-	/* Test libvsbsdl_disklabel_read_data with malloc failing in libvsbsdl_partition_entry_initialize
+	/* Test error case where signature2 is invalid
 	 */
-	vsbsdl_test_malloc_attempts_before_fail = 0;
+	byte_stream_copy_from_uint32_little_endian(
+	 &( vsbsdl_test_disklabel_data1[ 132 ] ),
+	 0xffffffffUL );
 
 	result = libvsbsdl_disklabel_read_data(
 	          disklabel,
@@ -467,9 +473,215 @@ int vsbsdl_test_disklabel_read_data(
 	          512,
 	          &error );
 
-	if( vsbsdl_test_malloc_attempts_before_fail != -1 )
+	byte_stream_copy_from_uint32_little_endian(
+	 &( vsbsdl_test_disklabel_data1[ 132 ] ),
+	 0x82564557UL );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test error case where number of partition entries is unsupported
+	 */
+	byte_stream_copy_from_uint16_little_endian(
+	 &( vsbsdl_test_disklabel_data1[ 138 ] ),
+	 4 );
+
+	result = libvsbsdl_disklabel_read_data(
+	          disklabel,
+	          vsbsdl_test_disklabel_data1,
+	          512,
+	          &error );
+
+	byte_stream_copy_from_uint16_little_endian(
+	 &( vsbsdl_test_disklabel_data1[ 138 ] ),
+	 8 );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test error case where number of partition entries exceeds data size
+	 */
+	result = libvsbsdl_disklabel_read_data(
+	          disklabel,
+	          vsbsdl_test_disklabel_data1,
+	          148 + 8,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test regular case with 16 partition entries
+	 */
+	byte_stream_copy_from_uint16_little_endian(
+	 &( vsbsdl_test_disklabel_data1[ 138 ] ),
+	 16 );
+
+	result = libvsbsdl_disklabel_read_data(
+	          disklabel,
+	          vsbsdl_test_disklabel_data1,
+	          512,
+	          &error );
+
+	byte_stream_copy_from_uint16_little_endian(
+	 &( vsbsdl_test_disklabel_data1[ 138 ] ),
+	 8 );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Clean up and re-initialize disklabel for memory tests
+	 */
+	result = libvsbsdl_disklabel_free(
+	          &disklabel,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "disklabel",
+	 disklabel );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsbsdl_disklabel_initialize(
+	          &disklabel,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "disklabel",
+	 disklabel );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+#if defined( HAVE_VSBSDL_TEST_MEMORY )
+
+	/* 1 fail in libvsbsdl_partition_entry_initialize
+	 * 2 fail in libcdata_array_append_entry
+	 */
+	for( test_number = 0;
+	     test_number < number_of_malloc_fail_tests;
+	     test_number++ )
 	{
-		vsbsdl_test_malloc_attempts_before_fail = -1;
+		/* Test libvsbsdl_disklabel_read_data with malloc failing
+		 */
+		vsbsdl_test_malloc_attempts_before_fail = test_number;
+
+		result = libvsbsdl_disklabel_read_data(
+		          disklabel,
+		          vsbsdl_test_disklabel_data1,
+		          512,
+		          &error );
+
+		if( vsbsdl_test_malloc_attempts_before_fail != -1 )
+		{
+			vsbsdl_test_malloc_attempts_before_fail = -1;
+		}
+		else
+		{
+			VSBSDL_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+		result = libvsbsdl_disklabel_free(
+		          &disklabel,
+		          &error );
+
+		VSBSDL_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		VSBSDL_TEST_ASSERT_IS_NULL(
+		 "disklabel",
+		 disklabel );
+
+		VSBSDL_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = libvsbsdl_disklabel_initialize(
+		          &disklabel,
+		          &error );
+
+		VSBSDL_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+		 "disklabel",
+		 disklabel );
+
+		VSBSDL_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	/* Test libvsbsdl_disklabel_read_data with realloc failing in libcdata_array_append_entry
+	 */
+	vsbsdl_test_realloc_attempts_before_fail = 0;
+
+	result = libvsbsdl_disklabel_read_data(
+	          disklabel,
+	          vsbsdl_test_disklabel_data1,
+	          512,
+	          &error );
+
+	if( vsbsdl_test_realloc_attempts_before_fail != -1 )
+	{
+		vsbsdl_test_realloc_attempts_before_fail = -1;
 	}
 	else
 	{
@@ -487,9 +699,30 @@ int vsbsdl_test_disklabel_read_data(
 	}
 #endif /* defined( HAVE_VSBSDL_TEST_MEMORY ) */
 
-/* TODO test with libvsbsdl_partition_entry_read_data failing */
+	/* Test error case where partition entries array is NULL
+	 */
+	safe_partition_entries       = disklabel->partition_entries;
+	disklabel->partition_entries = NULL;
 
-/* TODO test with libcdata_array_append_entry failing */
+	result = libvsbsdl_disklabel_read_data(
+	          disklabel,
+	          vsbsdl_test_disklabel_data1,
+	          512,
+	          &error );
+
+	disklabel->partition_entries = safe_partition_entries;
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
 
 	/* Clean up
 	 */
@@ -607,7 +840,7 @@ int vsbsdl_test_disklabel_get_partition_entry_by_index(
      libvsbsdl_disklabel_t *disklabel )
 {
 	libcerror_error_t *error                     = NULL;
-	libvsbsdl_partition_entry_t *partition_entry = 0;
+	libvsbsdl_partition_entry_t *partition_entry = NULL;
 	int result                                   = 0;
 
 	/* Test regular cases
@@ -1005,6 +1238,79 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libvsbsdl_disklabel_get_bytes_per_sector function
+ * Returns 1 if successful or 0 if not
+ */
+int vsbsdl_test_disklabel_get_bytes_per_sector(
+     libvsbsdl_disklabel_t *disklabel )
+{
+	libcerror_error_t *error         = NULL;
+	uint32_t bytes_per_sector        = 0;
+	int result                       = 0;
+
+	/* Test regular cases
+	 */
+	result = libvsbsdl_disklabel_get_bytes_per_sector(
+	          disklabel,
+	          &bytes_per_sector,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libvsbsdl_disklabel_get_bytes_per_sector(
+	          NULL,
+	          &bytes_per_sector,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsbsdl_disklabel_get_bytes_per_sector(
+	          disklabel,
+	          NULL,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBVSBSDL_DLL_IMPORT ) */
 
 /* The main program
@@ -1081,6 +1387,11 @@ int main(
 	VSBSDL_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
+
+	VSBSDL_TEST_RUN_WITH_ARGS(
+	 "libvsbsdl_disklabel_get_bytes_per_sector",
+	 vsbsdl_test_disklabel_get_bytes_per_sector,
+	 disklabel );
 
 	VSBSDL_TEST_RUN_WITH_ARGS(
 	 "libvsbsdl_disklabel_get_number_of_partition_entries",

@@ -107,12 +107,13 @@ vsbsdl_test_partition_SOURCES = \
 	vsbsdl_test_functions.c vsbsdl_test_functions.h \
 	vsbsdl_test_getopt.c vsbsdl_test_getopt.h \
 	vsbsdl_test_libbfio.h \
-	vsbsdl_test_libvsbsdl.h \
+	vsbsdl_test_libcerror.h \
 	vsbsdl_test_libvsbsdl.h \
 	vsbsdl_test_macros.h \
 	vsbsdl_test_memory.c vsbsdl_test_memory.h \
 	vsbsdl_test_partition.c \
-	vsbsdl_test_rwlock.c vsbsdl_test_rwlock.h
+	vsbsdl_test_rwlock.c vsbsdl_test_rwlock.h \
+	vsbsdl_test_unused.h
 
 vsbsdl_test_partition_LDADD = \
 	@LIBBFIO_LIBADD@ \
@@ -151,6 +152,8 @@ vsbsdl_test_sector_data_SOURCES = \
 	vsbsdl_test_unused.h
 
 vsbsdl_test_sector_data_LDADD = \
+	@LIBFDATA_LIBADD@ \
+	@LIBFCACHE_LIBADD@ \
 	@LIBBFIO_LIBADD@ \
 	@LIBCPATH_LIBADD@ \
 	@LIBCFILE_LIBADD@ \

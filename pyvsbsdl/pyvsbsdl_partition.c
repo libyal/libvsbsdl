@@ -251,7 +251,7 @@ PyObject *pyvsbsdl_partition_new(
            PyObject *parent_object )
 {
 	pyvsbsdl_partition_t *pyvsbsdl_partition = NULL;
-	static char *function                  = "pyvsbsdl_partition_new";
+	static char *function                    = "pyvsbsdl_partition_new";
 
 	if( partition == NULL )
 	{
@@ -265,8 +265,8 @@ PyObject *pyvsbsdl_partition_new(
 	/* PyObject_New does not invoke tp_init
 	 */
 	pyvsbsdl_partition = PyObject_New(
-	                     struct pyvsbsdl_partition,
-	                     &pyvsbsdl_partition_type_object );
+	                      struct pyvsbsdl_partition,
+	                      &pyvsbsdl_partition_type_object );
 
 	if( pyvsbsdl_partition == NULL )
 	{
@@ -393,7 +393,7 @@ void pyvsbsdl_partition_free(
 		 pyvsbsdl_partition->parent_object );
 	}
 	ob_type->tp_free(
-	 (PyObject*) pyvsbsdl_partition );
+	 (PyObject *) pyvsbsdl_partition );
 }
 
 /* Retrieves the entry index
@@ -481,10 +481,10 @@ PyObject *pyvsbsdl_partition_get_name_string(
 	Py_BEGIN_ALLOW_THREADS
 
 	result = libvsbsdl_partition_get_name_string(
-		  pyvsbsdl_partition->partition,
-		  name,
-		  32,
-		  &error );
+	          pyvsbsdl_partition->partition,
+	          name,
+	          32,
+	          &error );
 
 	Py_END_ALLOW_THREADS
 
@@ -509,9 +509,9 @@ PyObject *pyvsbsdl_partition_get_name_string(
 	 * of the string
 	 */
 	string_object = PyUnicode_DecodeUTF8(
-			 (char *) name,
-			 (Py_ssize_t) name_length,
-			 NULL );
+	                 (char *) name,
+	                 (Py_ssize_t) name_length,
+	                 NULL );
 
 	return( string_object );
 }
@@ -1047,7 +1047,7 @@ PyObject *pyvsbsdl_partition_seek_offset(
 
 	Py_END_ALLOW_THREADS
 
- 	if( offset == -1 )
+	if( offset == -1 )
 	{
 		pyvsbsdl_error_raise(
 		 error,

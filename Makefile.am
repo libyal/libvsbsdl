@@ -66,9 +66,9 @@ DISTCLEANFILES = \
 	config.log \
 	libvsbsdl.pc \
 	libvsbsdl.spec \
+	po/Makevars \
 	Makefile \
-	Makefile.in \
-	po/Makevars
+	Makefile.in
 
 pkgconfigdir = $(libdir)/pkgconfig
 

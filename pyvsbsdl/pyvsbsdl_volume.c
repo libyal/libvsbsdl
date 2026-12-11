@@ -518,7 +518,8 @@ PyObject *pyvsbsdl_volume_open(
 
 		Py_DecRef(
 		 utf8_string_object );
-#endif
+#endif /* defined( HAVE_WIDE_SYSTEM_CHARACTER ) */
+
 		if( result != 1 )
 		{
 			pyvsbsdl_error_raise(
@@ -931,11 +932,11 @@ PyObject *pyvsbsdl_volume_get_partition_by_index(
            PyObject *pyvsbsdl_volume,
            int partition_index )
 {
-	PyObject *partition_object      = NULL;
-	libcerror_error_t *error        = NULL;
+	PyObject *partition_object       = NULL;
+	libcerror_error_t *error         = NULL;
 	libvsbsdl_partition_t *partition = NULL;
-	static char *function           = "pyvsbsdl_volume_get_partition_by_index";
-	int result                      = 0;
+	static char *function            = "pyvsbsdl_volume_get_partition_by_index";
+	int result                       = 0;
 
 	if( pyvsbsdl_volume == NULL )
 	{

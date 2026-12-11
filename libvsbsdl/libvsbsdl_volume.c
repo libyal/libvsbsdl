@@ -27,13 +27,13 @@
 
 #include "libvsbsdl_debug.h"
 #include "libvsbsdl_definitions.h"
-#include "libvsbsdl_volume.h"
 #include "libvsbsdl_io_handle.h"
 #include "libvsbsdl_libbfio.h"
 #include "libvsbsdl_libcerror.h"
 #include "libvsbsdl_libcnotify.h"
 #include "libvsbsdl_partition.h"
 #include "libvsbsdl_types.h"
+#include "libvsbsdl_volume.h"
 
 /* Creates a volume
  * Make sure the value volume is referencing, is set to NULL
@@ -134,6 +134,12 @@ int libvsbsdl_volume_initialize(
 on_error:
 	if( internal_volume != NULL )
 	{
+		if( internal_volume->io_handle != NULL )
+		{
+			libvsbsdl_io_handle_free(
+			 &( internal_volume->io_handle ),
+			 NULL );
+		}
 		memory_free(
 		 internal_volume );
 	}
@@ -545,9 +551,8 @@ int libvsbsdl_volume_open_wide(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_IO,
 		 LIBCERROR_IO_ERROR_OPEN_FAILED,
-		 "%s: unable to open volume: %ls.",
-		 function,
-		 filename );
+		 "%s: unable to open volume.",
+		 function );
 
 		goto on_error;
 	}
@@ -733,7 +738,7 @@ int libvsbsdl_volume_open_file_io_handle(
 		 "%s: unable to grab read/write lock for writing.",
 		 function );
 
-		return( -1 );
+		goto on_error;
 	}
 #endif
 	internal_volume->file_io_handle                   = file_io_handle;
@@ -757,11 +762,17 @@ int libvsbsdl_volume_open_file_io_handle(
 	return( 1 );
 
 on_error:
+	if( internal_volume->disklabel != NULL )
+	{
+		libvsbsdl_disklabel_free(
+		 &( internal_volume->disklabel ),
+		 NULL );
+	}
 	if( file_io_handle_opened_in_library != 0 )
 	{
 		libbfio_handle_close(
 		 file_io_handle,
-		 error );
+		 NULL );
 	}
 	return( -1 );
 }
@@ -836,7 +847,8 @@ int libvsbsdl_volume_close(
 			}
 		}
 	}
-#endif
+#endif /* defined( HAVE_DEBUG_OUTPUT ) */
+
 	if( internal_volume->file_io_handle_opened_in_library != 0 )
 	{
 		if( libbfio_handle_close(

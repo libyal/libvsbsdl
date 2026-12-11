@@ -43,7 +43,7 @@ struct vsbsdl_partition_entry
 	 */
 	uint8_t start_sector[ 4 ];
 
-	/* The file system fragement size
+	/* The file system fragment size
 	 * Consists of 4 bytes
 	 */
 	uint8_t fragment_size[ 4 ];

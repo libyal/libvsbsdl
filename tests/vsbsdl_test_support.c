@@ -96,6 +96,48 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libvsbsdl_get_access_flags_read_write function
+ * Returns 1 if successful or 0 if not
+ */
+int vsbsdl_test_get_access_flags_read_write(
+     void )
+{
+	int access_flags = 0;
+
+	access_flags = libvsbsdl_get_access_flags_read_write();
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "access_flags",
+	 access_flags,
+	 ( LIBVSBSDL_ACCESS_FLAG_READ | LIBVSBSDL_ACCESS_FLAG_WRITE ) );
+
+	return( 1 );
+
+on_error:
+	return( 0 );
+}
+
+/* Tests the libvsbsdl_get_access_flags_write function
+ * Returns 1 if successful or 0 if not
+ */
+int vsbsdl_test_get_access_flags_write(
+     void )
+{
+	int access_flags = 0;
+
+	access_flags = libvsbsdl_get_access_flags_write();
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "access_flags",
+	 access_flags,
+	 LIBVSBSDL_ACCESS_FLAG_WRITE );
+
+	return( 1 );
+
+on_error:
+	return( 0 );
+}
+
 /* Tests the libvsbsdl_get_codepage function
  * Returns 1 if successful or 0 if not
  */
@@ -207,8 +249,13 @@ int vsbsdl_test_check_volume_signature(
 {
 	char narrow_source[ 256 ];
 
-	libcerror_error_t *error = NULL;
-	int result               = 0;
+	libcerror_error_t *error        = NULL;
+	int result                      = 0;
+
+#if defined( HAVE_VSBSDL_TEST_MEMORY )
+	int number_of_malloc_fail_tests = 5;
+	int test_number                 = 0;
+#endif
 
 	if( source != NULL )
 	{
@@ -278,35 +325,59 @@ int vsbsdl_test_check_volume_signature(
 	libcerror_error_free(
 	 &error );
 
+	result = libvsbsdl_check_volume_signature(
+	          "nonexistent_file.raw",
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
 	if( source != NULL )
 	{
 #if defined( HAVE_VSBSDL_TEST_MEMORY )
 
-		/* Test libvsbsdl_check_volume_signature with malloc failing in libbfio_file_initialize
+		/* 1 fail in libbfio_file_initialize
+		 * 2 fail in libbfio_file_set_name
 		 */
-		vsbsdl_test_malloc_attempts_before_fail = 0;
-
-		result = libvsbsdl_check_volume_signature(
-		          narrow_source,
-		          &error );
-
-		if( vsbsdl_test_malloc_attempts_before_fail != -1 )
+		for( test_number = 0;
+		     test_number < number_of_malloc_fail_tests;
+		     test_number++ )
 		{
-			vsbsdl_test_malloc_attempts_before_fail = -1;
-		}
-		else
-		{
-			VSBSDL_TEST_ASSERT_EQUAL_INT(
-			 "result",
-			 result,
-			 -1 );
+			/* Test libvsbsdl_check_volume_signature with malloc failing
+			 */
+			vsbsdl_test_malloc_attempts_before_fail = test_number;
 
-			VSBSDL_TEST_ASSERT_IS_NOT_NULL(
-			 "error",
-			 error );
+			result = libvsbsdl_check_volume_signature(
+			          narrow_source,
+			          &error );
 
-			libcerror_error_free(
-			 &error );
+			if( vsbsdl_test_malloc_attempts_before_fail != -1 )
+			{
+				vsbsdl_test_malloc_attempts_before_fail = -1;
+			}
+			else
+			{
+				VSBSDL_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 -1 );
+
+				VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+				 "error",
+				 error );
+
+				libcerror_error_free(
+				 &error );
+			}
 		}
 #endif /* defined( HAVE_VSBSDL_TEST_MEMORY ) */
 	}
@@ -331,8 +402,13 @@ int vsbsdl_test_check_volume_signature_wide(
 {
 	wchar_t wide_source[ 256 ];
 
-	libcerror_error_t *error = NULL;
-	int result               = 0;
+	libcerror_error_t *error        = NULL;
+	int result                      = 0;
+
+#if defined( HAVE_VSBSDL_TEST_MEMORY )
+	int number_of_malloc_fail_tests = 5;
+	int test_number                 = 0;
+#endif
 
 	if( source != NULL )
 	{
@@ -402,35 +478,59 @@ int vsbsdl_test_check_volume_signature_wide(
 	libcerror_error_free(
 	 &error );
 
+	result = libvsbsdl_check_volume_signature_wide(
+	          L"nonexistent_file.raw",
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
 	if( source != NULL )
 	{
 #if defined( HAVE_VSBSDL_TEST_MEMORY )
 
-		/* Test libvsbsdl_check_volume_signature_wide with malloc failing in libbfio_file_initialize
+		/* 1 fail in libbfio_file_initialize
+		 * 2 fail in libbfio_file_set_name_wide
 		 */
-		vsbsdl_test_malloc_attempts_before_fail = 0;
-
-		result = libvsbsdl_check_volume_signature_wide(
-		          wide_source,
-		          &error );
-
-		if( vsbsdl_test_malloc_attempts_before_fail != -1 )
+		for( test_number = 0;
+		     test_number < number_of_malloc_fail_tests;
+		     test_number++ )
 		{
-			vsbsdl_test_malloc_attempts_before_fail = -1;
-		}
-		else
-		{
-			VSBSDL_TEST_ASSERT_EQUAL_INT(
-			 "result",
-			 result,
-			 -1 );
+			/* Test libvsbsdl_check_volume_signature_wide with malloc failing
+			 */
+			vsbsdl_test_malloc_attempts_before_fail = test_number;
 
-			VSBSDL_TEST_ASSERT_IS_NOT_NULL(
-			 "error",
-			 error );
+			result = libvsbsdl_check_volume_signature_wide(
+			          wide_source,
+			          &error );
 
-			libcerror_error_free(
-			 &error );
+			if( vsbsdl_test_malloc_attempts_before_fail != -1 )
+			{
+				vsbsdl_test_malloc_attempts_before_fail = -1;
+			}
+			else
+			{
+				VSBSDL_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 -1 );
+
+				VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+				 "error",
+				 error );
+
+				libcerror_error_free(
+				 &error );
+			}
 		}
 #endif /* defined( HAVE_VSBSDL_TEST_MEMORY ) */
 	}
@@ -696,6 +796,125 @@ int vsbsdl_test_check_volume_signature_file_io_handle(
 	 "error",
 	 error );
 
+	/* Test check volume signature with unopened handle and data too small
+	 */
+	result = libbfio_memory_range_initialize(
+	          &file_io_handle,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libbfio_memory_range_set(
+	          file_io_handle,
+	          empty_block,
+	          sizeof( uint8_t ) * 1,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsbsdl_check_volume_signature_file_io_handle(
+	          file_io_handle,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libbfio_handle_free(
+	          &file_io_handle,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test check volume signature with partial signature
+	 */
+	empty_block[ 512 ] = 0x57;
+	empty_block[ 513 ] = 0x45;
+	empty_block[ 514 ] = 0x56;
+	empty_block[ 515 ] = 0x82;
+
+	result = vsbsdl_test_open_file_io_handle(
+	          &file_io_handle,
+	          empty_block,
+	          sizeof( uint8_t ) * 8192,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsbsdl_check_volume_signature_file_io_handle(
+	          file_io_handle,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = vsbsdl_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
 	return( 1 );
 
 on_error:
@@ -756,6 +975,14 @@ int main(
 	VSBSDL_TEST_RUN(
 	 "libvsbsdl_get_access_flags_read",
 	 vsbsdl_test_get_access_flags_read );
+
+	VSBSDL_TEST_RUN(
+	 "libvsbsdl_get_access_flags_read_write",
+	 vsbsdl_test_get_access_flags_read_write );
+
+	VSBSDL_TEST_RUN(
+	 "libvsbsdl_get_access_flags_write",
+	 vsbsdl_test_get_access_flags_write );
 
 	VSBSDL_TEST_RUN(
 	 "libvsbsdl_get_codepage",

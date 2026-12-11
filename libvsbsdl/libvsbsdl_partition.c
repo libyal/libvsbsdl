@@ -51,6 +51,8 @@ int libvsbsdl_partition_initialize(
 	static char *function                              = "libvsbsdl_partition_initialize";
 	size64_t partition_size                            = 0;
 	off64_t partition_offset                           = 0;
+	uint32_t number_of_sectors                         = 0;
+	uint32_t start_sector                              = 0;
 	int element_index                                  = 0;
 
 	if( partition == NULL )
@@ -141,7 +143,7 @@ int libvsbsdl_partition_initialize(
 	}
 	if( libvsbsdl_partition_entry_get_start_sector(
 	     partition_entry,
-	     (uint32_t *) &partition_offset,
+	     &start_sector,
 	     error ) != 1 )
 	{
 		libcerror_error_set(
@@ -153,6 +155,8 @@ int libvsbsdl_partition_initialize(
 
 		goto on_error;
 	}
+	partition_offset = (off64_t) start_sector;
+
 	if( partition_offset > ( (off64_t) INT64_MAX / io_handle->bytes_per_sector ) )
 	{
 		libcerror_error_set(
@@ -168,7 +172,7 @@ int libvsbsdl_partition_initialize(
 
 	if( libvsbsdl_partition_entry_get_number_of_sectors(
 	     partition_entry,
-	     (uint32_t *) &partition_size,
+	     &number_of_sectors,
 	     error ) != 1 )
 	{
 		libcerror_error_set(
@@ -180,6 +184,7 @@ int libvsbsdl_partition_initialize(
 
 		goto on_error;
 	}
+	partition_size  = (size64_t) number_of_sectors;
 	partition_size *= io_handle->bytes_per_sector;
 
 	if( libfdata_vector_initialize(
@@ -234,7 +239,7 @@ int libvsbsdl_partition_initialize(
 
 		goto on_error;
 	}
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSBSDL_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_initialize(
 	     &( internal_partition->read_write_lock ),
 	     error ) != 1 )
@@ -261,6 +266,12 @@ int libvsbsdl_partition_initialize(
 on_error:
 	if( internal_partition != NULL )
 	{
+		if( internal_partition->sectors_cache != NULL )
+		{
+			libfcache_cache_free(
+			 &( internal_partition->sectors_cache ),
+			 NULL );
+		}
 		if( internal_partition->sectors_vector != NULL )
 		{
 			libfdata_vector_free(
@@ -328,7 +339,7 @@ int libvsbsdl_partition_free(
 
 			result = -1;
 		}
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSBSDL_MULTI_THREAD_SUPPORT )
 		if( libcthreads_read_write_lock_free(
 		     &( internal_partition->read_write_lock ),
 		     error ) != 1 )
@@ -374,7 +385,7 @@ int libvsbsdl_partition_get_entry_index(
 	}
 	internal_partition = (libvsbsdl_internal_partition_t *) partition;
 
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSBSDL_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_grab_for_read(
 	     internal_partition->read_write_lock,
 	     error ) != 1 )
@@ -403,7 +414,7 @@ int libvsbsdl_partition_get_entry_index(
 
 		result = -1;
 	}
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSBSDL_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_release_for_read(
 	     internal_partition->read_write_lock,
 	     error ) != 1 )
@@ -471,7 +482,7 @@ int libvsbsdl_partition_get_name_string(
 
 		return( -1 );
 	}
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSBSDL_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_grab_for_read(
 	     internal_partition->read_write_lock,
 	     error ) != 1 )
@@ -505,7 +516,7 @@ int libvsbsdl_partition_get_name_string(
 		string[ 0 ] = 'a' + (char) entry_index;
 		string[ 1 ] = 0;
 	}
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSBSDL_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_release_for_read(
 	     internal_partition->read_write_lock,
 	     error ) != 1 )
@@ -558,7 +569,7 @@ int libvsbsdl_partition_get_volume_offset(
 
 		return( -1 );
 	}
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSBSDL_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_grab_for_read(
 	     internal_partition->read_write_lock,
 	     error ) != 1 )
@@ -575,7 +586,7 @@ int libvsbsdl_partition_get_volume_offset(
 #endif
 	*volume_offset = internal_partition->offset;
 
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSBSDL_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_release_for_read(
 	     internal_partition->read_write_lock,
 	     error ) != 1 )
@@ -758,7 +769,7 @@ ssize_t libvsbsdl_partition_read_buffer(
 	}
 	internal_partition = (libvsbsdl_internal_partition_t *) partition;
 
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSBSDL_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_grab_for_write(
 	     internal_partition->read_write_lock,
 	     error ) != 1 )
@@ -774,11 +785,11 @@ ssize_t libvsbsdl_partition_read_buffer(
 	}
 #endif
 	read_count = libvsbsdl_internal_partition_read_buffer_from_file_io_handle(
-		      internal_partition,
-		      internal_partition->file_io_handle,
-		      buffer,
-		      buffer_size,
-		      error );
+	              internal_partition,
+	              internal_partition->file_io_handle,
+	              buffer,
+	              buffer_size,
+	              error );
 
 	if( read_count == -1 )
 	{
@@ -791,7 +802,7 @@ ssize_t libvsbsdl_partition_read_buffer(
 
 		read_count = -1;
 	}
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSBSDL_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_release_for_write(
 	     internal_partition->read_write_lock,
 	     error ) != 1 )
@@ -836,7 +847,7 @@ ssize_t libvsbsdl_partition_read_buffer_at_offset(
 	}
 	internal_partition = (libvsbsdl_internal_partition_t *) partition;
 
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSBSDL_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_grab_for_write(
 	     internal_partition->read_write_lock,
 	     error ) != 1 )
@@ -867,11 +878,11 @@ ssize_t libvsbsdl_partition_read_buffer_at_offset(
 		goto on_error;
 	}
 	read_count = libvsbsdl_internal_partition_read_buffer_from_file_io_handle(
-		      internal_partition,
-		      internal_partition->file_io_handle,
-		      buffer,
-		      buffer_size,
-		      error );
+	              internal_partition,
+	              internal_partition->file_io_handle,
+	              buffer,
+	              buffer_size,
+	              error );
 
 	if( read_count == -1 )
 	{
@@ -884,7 +895,7 @@ ssize_t libvsbsdl_partition_read_buffer_at_offset(
 
 		goto on_error;
 	}
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSBSDL_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_release_for_write(
 	     internal_partition->read_write_lock,
 	     error ) != 1 )
@@ -902,7 +913,7 @@ ssize_t libvsbsdl_partition_read_buffer_at_offset(
 	return( read_count );
 
 on_error:
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSBSDL_MULTI_THREAD_SUPPORT )
 	libcthreads_read_write_lock_release_for_write(
 	 internal_partition->read_write_lock,
 	 NULL );
@@ -995,7 +1006,7 @@ off64_t libvsbsdl_partition_seek_offset(
 	}
 	internal_partition = (libvsbsdl_internal_partition_t *) partition;
 
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSBSDL_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_grab_for_write(
 	     internal_partition->read_write_lock,
 	     error ) != 1 )
@@ -1027,7 +1038,7 @@ off64_t libvsbsdl_partition_seek_offset(
 
 		offset = -1;
 	}
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSBSDL_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_release_for_write(
 	     internal_partition->read_write_lock,
 	     error ) != 1 )
@@ -1080,7 +1091,7 @@ int libvsbsdl_partition_get_offset(
 
 		return( -1 );
 	}
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSBSDL_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_grab_for_read(
 	     internal_partition->read_write_lock,
 	     error ) != 1 )
@@ -1097,7 +1108,7 @@ int libvsbsdl_partition_get_offset(
 #endif
 	*offset = internal_partition->current_offset;
 
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSBSDL_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_release_for_read(
 	     internal_partition->read_write_lock,
 	     error ) != 1 )
@@ -1150,7 +1161,7 @@ int libvsbsdl_partition_get_size(
 
 		return( -1 );
 	}
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSBSDL_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_grab_for_read(
 	     internal_partition->read_write_lock,
 	     error ) != 1 )
@@ -1167,7 +1178,7 @@ int libvsbsdl_partition_get_size(
 #endif
 	*size = internal_partition->size;
 
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSBSDL_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_release_for_read(
 	     internal_partition->read_write_lock,
 	     error ) != 1 )

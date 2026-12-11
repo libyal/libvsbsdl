@@ -429,6 +429,390 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libvsbsdl_partition_entry_get_entry_index function
+ * Returns 1 if successful or 0 if not
+ */
+int vsbsdl_test_partition_entry_get_entry_index(
+     void )
+{
+	libcerror_error_t *error                     = NULL;
+	libvsbsdl_partition_entry_t *partition_entry = NULL;
+	uint16_t entry_index                         = 0;
+	int result                                   = 0;
+
+	/* Initialize test
+	 */
+	result = libvsbsdl_partition_entry_initialize(
+	          &partition_entry,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "partition_entry",
+	 partition_entry );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases
+	 */
+	result = libvsbsdl_partition_entry_get_entry_index(
+	          partition_entry,
+	          &entry_index,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libvsbsdl_partition_entry_get_entry_index(
+	          NULL,
+	          &entry_index,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsbsdl_partition_entry_get_entry_index(
+	          partition_entry,
+	          NULL,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libvsbsdl_partition_entry_free(
+	          &partition_entry,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "partition_entry",
+	 partition_entry );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( partition_entry != NULL )
+	{
+		libvsbsdl_partition_entry_free(
+		 &partition_entry,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libvsbsdl_partition_entry_get_start_sector function
+ * Returns 1 if successful or 0 if not
+ */
+int vsbsdl_test_partition_entry_get_start_sector(
+     void )
+{
+	libcerror_error_t *error                     = NULL;
+	libvsbsdl_partition_entry_t *partition_entry = NULL;
+	uint32_t start_sector                        = 0;
+	int result                                   = 0;
+
+	/* Initialize test
+	 */
+	result = libvsbsdl_partition_entry_initialize(
+	          &partition_entry,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "partition_entry",
+	 partition_entry );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases
+	 */
+	result = libvsbsdl_partition_entry_read_data(
+	          partition_entry,
+	          vsbsdl_test_partition_entry_data1,
+	          16,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsbsdl_partition_entry_get_start_sector(
+	          partition_entry,
+	          &start_sector,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libvsbsdl_partition_entry_get_start_sector(
+	          NULL,
+	          &start_sector,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsbsdl_partition_entry_get_start_sector(
+	          partition_entry,
+	          NULL,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libvsbsdl_partition_entry_free(
+	          &partition_entry,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "partition_entry",
+	 partition_entry );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( partition_entry != NULL )
+	{
+		libvsbsdl_partition_entry_free(
+		 &partition_entry,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libvsbsdl_partition_entry_get_number_of_sectors function
+ * Returns 1 if successful or 0 if not
+ */
+int vsbsdl_test_partition_entry_get_number_of_sectors(
+     void )
+{
+	libcerror_error_t *error                     = NULL;
+	libvsbsdl_partition_entry_t *partition_entry = NULL;
+	uint32_t number_of_sectors                   = 0;
+	int result                                   = 0;
+
+	/* Initialize test
+	 */
+	result = libvsbsdl_partition_entry_initialize(
+	          &partition_entry,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "partition_entry",
+	 partition_entry );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases
+	 */
+	result = libvsbsdl_partition_entry_read_data(
+	          partition_entry,
+	          vsbsdl_test_partition_entry_data1,
+	          16,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsbsdl_partition_entry_get_number_of_sectors(
+	          partition_entry,
+	          &number_of_sectors,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libvsbsdl_partition_entry_get_number_of_sectors(
+	          NULL,
+	          &number_of_sectors,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsbsdl_partition_entry_get_number_of_sectors(
+	          partition_entry,
+	          NULL,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libvsbsdl_partition_entry_free(
+	          &partition_entry,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "partition_entry",
+	 partition_entry );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( partition_entry != NULL )
+	{
+		libvsbsdl_partition_entry_free(
+		 &partition_entry,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBVSBSDL_DLL_IMPORT ) */
 
 /* The main program
@@ -460,6 +844,18 @@ int main(
 	 "libvsbsdl_partition_entry_read_data",
 	 vsbsdl_test_partition_entry_read_data );
 
+	VSBSDL_TEST_RUN(
+	 "libvsbsdl_partition_entry_get_entry_index",
+	 vsbsdl_test_partition_entry_get_entry_index );
+
+	VSBSDL_TEST_RUN(
+	 "libvsbsdl_partition_entry_get_start_sector",
+	 vsbsdl_test_partition_entry_get_start_sector );
+
+	VSBSDL_TEST_RUN(
+	 "libvsbsdl_partition_entry_get_number_of_sectors",
+	 vsbsdl_test_partition_entry_get_number_of_sectors );
+
 #endif /* defined( __GNUC__ ) && !defined( LIBVSBSDL_DLL_IMPORT ) */
 
 	return( EXIT_SUCCESS );
@@ -469,6 +865,6 @@ int main(
 on_error:
 	return( EXIT_FAILURE );
 
-#endif /* defined( __GNUC__ ) && !defined( LIBVSBSDL_DLL_IMPORT ) */
+#endif
 }
 

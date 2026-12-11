@@ -91,7 +91,7 @@ int libvsbsdl_volume_signal_abort(
 LIBVSBSDL_EXTERN \
 int libvsbsdl_volume_open(
      libvsbsdl_volume_t *volume,
-     char const *filename,
+     const char *filename,
      int access_flags,
      libcerror_error_t **error );
 
@@ -100,7 +100,7 @@ int libvsbsdl_volume_open(
 LIBVSBSDL_EXTERN \
 int libvsbsdl_volume_open_wide(
      libvsbsdl_volume_t *volume,
-     wchar_t const *filename,
+     const wchar_t *filename,
      int access_flags,
      libcerror_error_t **error );
 

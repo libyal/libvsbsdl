@@ -21,6 +21,7 @@
 
 #include <common.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <narrow_string.h>
 #include <system_string.h>
 #include <types.h>
@@ -37,6 +38,7 @@
 #include "vsbsdl_test_libvsbsdl.h"
 #include "vsbsdl_test_macros.h"
 #include "vsbsdl_test_memory.h"
+#include "vsbsdl_test_rwlock.h"
 #include "vsbsdl_test_unused.h"
 
 #if defined( __GNUC__ ) && !defined( LIBVSBSDL_DLL_IMPORT )
@@ -199,7 +201,7 @@ int vsbsdl_test_volume_initialize(
      void )
 {
 	libcerror_error_t *error        = NULL;
-	libvsbsdl_volume_t *volume       = NULL;
+	libvsbsdl_volume_t *volume      = NULL;
 	int result                      = 0;
 
 #if defined( HAVE_VSBSDL_TEST_MEMORY )
@@ -393,8 +395,12 @@ on_error:
 int vsbsdl_test_volume_free(
      void )
 {
-	libcerror_error_t *error = NULL;
-	int result               = 0;
+	libcerror_error_t *error   = NULL;
+	int result                 = 0;
+
+#if defined( HAVE_VSBSDL_TEST_RWLOCK_HOOK )
+	libvsbsdl_volume_t *volume = NULL;
+#endif
 
 	/* Test error cases
 	 */
@@ -414,6 +420,112 @@ int vsbsdl_test_volume_free(
 	libcerror_error_free(
 	 &error );
 
+#if defined( HAVE_VSBSDL_TEST_RWLOCK_HOOK )
+
+	/* Initialize test
+	 */
+	result = libvsbsdl_volume_initialize(
+	          &volume,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "volume",
+	 volume );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test libvsbsdl_volume_free with pthread_rwlock_destroy failing in libcthreads_read_write_lock_free
+	 */
+	vsbsdl_test_pthread_rwlock_destroy_attempts_before_fail = 0;
+
+	result = libvsbsdl_volume_free(
+	          &volume,
+	          &error );
+
+	if( vsbsdl_test_pthread_rwlock_destroy_attempts_before_fail != -1 )
+	{
+		vsbsdl_test_pthread_rwlock_destroy_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSBSDL_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSBSDL_TEST_ASSERT_IS_NULL(
+		 "volume",
+		 volume );
+
+		VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#if defined( __GNUC__ ) && !defined( LIBVSBSDL_DLL_IMPORT )
+
+	/* Test libvsbsdl_volume_free with libvsbsdl_volume_close failing
+	 */
+	result = libvsbsdl_volume_initialize(
+	          &volume,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "volume",
+	 volume );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	( (libvsbsdl_internal_volume_t *) volume )->file_io_handle = (libbfio_handle_t *) 0x12345678UL;
+
+	vsbsdl_test_pthread_rwlock_wrlock_attempts_before_fail = 0;
+
+	result = libvsbsdl_volume_free(
+	          &volume,
+	          &error );
+
+	if( vsbsdl_test_pthread_rwlock_wrlock_attempts_before_fail != -1 )
+	{
+		vsbsdl_test_pthread_rwlock_wrlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSBSDL_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSBSDL_TEST_ASSERT_IS_NULL(
+		 "volume",
+		 volume );
+
+		VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( __GNUC__ ) && !defined( LIBVSBSDL_DLL_IMPORT ) */
+
+#endif /* defined( HAVE_VSBSDL_TEST_RWLOCK_HOOK ) */
+
 	return( 1 );
 
 on_error:
@@ -422,6 +534,14 @@ on_error:
 		libcerror_error_free(
 		 &error );
 	}
+#if defined( HAVE_VSBSDL_TEST_RWLOCK_HOOK )
+	if( volume != NULL )
+	{
+		libvsbsdl_volume_free(
+		 &volume,
+		 NULL );
+	}
+#endif
 	return( 0 );
 }
 
@@ -433,9 +553,14 @@ int vsbsdl_test_volume_open(
 {
 	char narrow_source[ 256 ];
 
-	libcerror_error_t *error  = NULL;
-	libvsbsdl_volume_t *volume = NULL;
-	int result                = 0;
+	libcerror_error_t *error        = NULL;
+	libvsbsdl_volume_t *volume      = NULL;
+	int result                      = 0;
+
+#if defined( HAVE_VSBSDL_TEST_MEMORY )
+	int number_of_malloc_fail_tests = 5;
+	int test_number                 = 0;
+#endif
 
 	/* Initialize test
 	 */
@@ -529,6 +654,24 @@ int vsbsdl_test_volume_open(
 	result = libvsbsdl_volume_open(
 	          volume,
 	          narrow_source,
+	          0,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsbsdl_volume_open(
+	          volume,
+	          narrow_source,
 	          -1,
 	          &error );
 
@@ -583,6 +726,211 @@ int vsbsdl_test_volume_open(
 	 "error",
 	 error );
 
+#if defined( HAVE_VSBSDL_TEST_MEMORY )
+
+	/* 1 fail in libbfio_file_initialize
+	 * 2 fail in libbfio_file_set_name
+	 */
+	for( test_number = 0;
+	     test_number < number_of_malloc_fail_tests;
+	     test_number++ )
+	{
+		result = libvsbsdl_volume_initialize(
+		          &volume,
+		          &error );
+
+		VSBSDL_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+		 "volume",
+		 volume );
+
+		VSBSDL_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		vsbsdl_test_malloc_attempts_before_fail = test_number;
+
+		result = libvsbsdl_volume_open(
+		          volume,
+		          narrow_source,
+		          LIBVSBSDL_OPEN_READ,
+		          &error );
+
+		if( vsbsdl_test_malloc_attempts_before_fail != -1 )
+		{
+			vsbsdl_test_malloc_attempts_before_fail = -1;
+		}
+		else
+		{
+			VSBSDL_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+		result = libvsbsdl_volume_free(
+		          &volume,
+		          &error );
+
+		VSBSDL_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		VSBSDL_TEST_ASSERT_IS_NULL(
+		 "volume",
+		 volume );
+
+		VSBSDL_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+#endif /* defined( HAVE_VSBSDL_TEST_MEMORY ) */
+
+#if defined( HAVE_VSBSDL_TEST_RWLOCK_HOOK ) && defined( __GNUC__ ) && !defined( LIBVSBSDL_DLL_IMPORT )
+
+	/* Test libvsbsdl_volume_open with pthread_rwlock_wrlock failing
+	 */
+	result = libvsbsdl_volume_initialize(
+	          &volume,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "volume",
+	 volume );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	vsbsdl_test_pthread_rwlock_wrlock_attempts_before_fail = 1;
+
+	result = libvsbsdl_volume_open(
+	          volume,
+	          narrow_source,
+	          LIBVSBSDL_OPEN_READ,
+	          &error );
+
+	if( vsbsdl_test_pthread_rwlock_wrlock_attempts_before_fail != -1 )
+	{
+		vsbsdl_test_pthread_rwlock_wrlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSBSDL_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+
+		( (libvsbsdl_internal_volume_t *) volume )->file_io_handle_created_in_library = 1;
+	}
+	result = libvsbsdl_volume_free(
+	          &volume,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "volume",
+	 volume );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+#if defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK )
+
+	/* Test libvsbsdl_volume_open with pthread_rwlock_unlock failing
+	 */
+	result = libvsbsdl_volume_initialize(
+	          &volume,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "volume",
+	 volume );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	vsbsdl_test_pthread_rwlock_unlock_attempts_before_fail = 1;
+
+	result = libvsbsdl_volume_open(
+	          volume,
+	          narrow_source,
+	          LIBVSBSDL_OPEN_READ,
+	          &error );
+
+	if( vsbsdl_test_pthread_rwlock_unlock_attempts_before_fail != -1 )
+	{
+		vsbsdl_test_pthread_rwlock_unlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSBSDL_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	result = libvsbsdl_volume_free(
+	          &volume,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "volume",
+	 volume );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+#endif /* defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK ) */
+
+#endif /* defined( HAVE_VSBSDL_TEST_RWLOCK_HOOK ) && defined( __GNUC__ ) && !defined( LIBVSBSDL_DLL_IMPORT ) */
+
 	return( 1 );
 
 on_error:
@@ -610,9 +958,14 @@ int vsbsdl_test_volume_open_wide(
 {
 	wchar_t wide_source[ 256 ];
 
-	libcerror_error_t *error  = NULL;
-	libvsbsdl_volume_t *volume = NULL;
-	int result                = 0;
+	libcerror_error_t *error        = NULL;
+	libvsbsdl_volume_t *volume      = NULL;
+	int result                      = 0;
+
+#if defined( HAVE_VSBSDL_TEST_MEMORY )
+	int number_of_malloc_fail_tests = 5;
+	int test_number                 = 0;
+#endif
 
 	/* Initialize test
 	 */
@@ -706,6 +1059,24 @@ int vsbsdl_test_volume_open_wide(
 	result = libvsbsdl_volume_open_wide(
 	          volume,
 	          wide_source,
+	          0,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsbsdl_volume_open_wide(
+	          volume,
+	          wide_source,
 	          -1,
 	          &error );
 
@@ -760,6 +1131,211 @@ int vsbsdl_test_volume_open_wide(
 	 "error",
 	 error );
 
+#if defined( HAVE_VSBSDL_TEST_MEMORY )
+
+	/* 1 fail in libbfio_file_initialize
+	 * 2 fail in libbfio_file_set_name_wide
+	 */
+	for( test_number = 0;
+	     test_number < number_of_malloc_fail_tests;
+	     test_number++ )
+	{
+		result = libvsbsdl_volume_initialize(
+		          &volume,
+		          &error );
+
+		VSBSDL_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+		 "volume",
+		 volume );
+
+		VSBSDL_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		vsbsdl_test_malloc_attempts_before_fail = test_number;
+
+		result = libvsbsdl_volume_open_wide(
+		          volume,
+		          wide_source,
+		          LIBVSBSDL_OPEN_READ,
+		          &error );
+
+		if( vsbsdl_test_malloc_attempts_before_fail != -1 )
+		{
+			vsbsdl_test_malloc_attempts_before_fail = -1;
+		}
+		else
+		{
+			VSBSDL_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+		result = libvsbsdl_volume_free(
+		          &volume,
+		          &error );
+
+		VSBSDL_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		VSBSDL_TEST_ASSERT_IS_NULL(
+		 "volume",
+		 volume );
+
+		VSBSDL_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+#endif /* defined( HAVE_VSBSDL_TEST_MEMORY ) */
+
+#if defined( HAVE_VSBSDL_TEST_RWLOCK_HOOK ) && defined( __GNUC__ ) && !defined( LIBVSBSDL_DLL_IMPORT )
+
+	/* Test libvsbsdl_volume_open_wide with pthread_rwlock_wrlock failing
+	 */
+	result = libvsbsdl_volume_initialize(
+	          &volume,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "volume",
+	 volume );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	vsbsdl_test_pthread_rwlock_wrlock_attempts_before_fail = 1;
+
+	result = libvsbsdl_volume_open_wide(
+	          volume,
+	          wide_source,
+	          LIBVSBSDL_OPEN_READ,
+	          &error );
+
+	if( vsbsdl_test_pthread_rwlock_wrlock_attempts_before_fail != -1 )
+	{
+		vsbsdl_test_pthread_rwlock_wrlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSBSDL_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+
+		( (libvsbsdl_internal_volume_t *) volume )->file_io_handle_created_in_library = 1;
+	}
+	result = libvsbsdl_volume_free(
+	          &volume,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "volume",
+	 volume );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+#if defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK )
+
+	/* Test libvsbsdl_volume_open_wide with pthread_rwlock_unlock failing
+	 */
+	result = libvsbsdl_volume_initialize(
+	          &volume,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "volume",
+	 volume );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	vsbsdl_test_pthread_rwlock_unlock_attempts_before_fail = 1;
+
+	result = libvsbsdl_volume_open_wide(
+	          volume,
+	          wide_source,
+	          LIBVSBSDL_OPEN_READ,
+	          &error );
+
+	if( vsbsdl_test_pthread_rwlock_unlock_attempts_before_fail != -1 )
+	{
+		vsbsdl_test_pthread_rwlock_unlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSBSDL_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	result = libvsbsdl_volume_free(
+	          &volume,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "volume",
+	 volume );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+#endif /* defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK ) */
+
+#endif /* defined( HAVE_VSBSDL_TEST_RWLOCK_HOOK ) && defined( __GNUC__ ) && !defined( LIBVSBSDL_DLL_IMPORT ) */
+
 	return( 1 );
 
 on_error:
@@ -785,14 +1361,26 @@ on_error:
 int vsbsdl_test_volume_open_file_io_handle(
      const system_character_t *source )
 {
+	uint8_t empty_data[ 16 ];
+
 	libbfio_handle_t *file_io_handle = NULL;
 	libcerror_error_t *error         = NULL;
-	libvsbsdl_volume_t *volume        = NULL;
+	libvsbsdl_volume_t *volume       = NULL;
+	void *memset_result              = NULL;
 	size_t string_length             = 0;
 	int result                       = 0;
 
 	/* Initialize test
 	 */
+	memset_result = memory_set(
+	                 empty_data,
+	                 0,
+	                 sizeof( empty_data ) );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
 	result = libbfio_file_initialize(
 	          &file_io_handle,
 	          &error );
@@ -802,13 +1390,13 @@ int vsbsdl_test_volume_open_file_io_handle(
 	 result,
 	 1 );
 
-        VSBSDL_TEST_ASSERT_IS_NOT_NULL(
-         "file_io_handle",
-         file_io_handle );
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
 
-        VSBSDL_TEST_ASSERT_IS_NULL(
-         "error",
-         error );
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
 
 	string_length = system_string_length(
 	                 source );
@@ -831,9 +1419,9 @@ int vsbsdl_test_volume_open_file_io_handle(
 	 result,
 	 1 );
 
-        VSBSDL_TEST_ASSERT_IS_NULL(
-         "error",
-         error );
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
 
 	result = libvsbsdl_volume_initialize(
 	          &volume,
@@ -852,24 +1440,7 @@ int vsbsdl_test_volume_open_file_io_handle(
 	 "error",
 	 error );
 
-	/* Test open
-	 */
-	result = libvsbsdl_volume_open_file_io_handle(
-	          volume,
-	          file_io_handle,
-	          LIBVSBSDL_OPEN_READ,
-	          &error );
-
-	VSBSDL_TEST_ASSERT_EQUAL_INT(
-	 "result",
-	 result,
-	 1 );
-
-	VSBSDL_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
-
-	/* Test error cases
+	/* Test error cases before open
 	 */
 	result = libvsbsdl_volume_open_file_io_handle(
 	          NULL,
@@ -893,6 +1464,24 @@ int vsbsdl_test_volume_open_file_io_handle(
 	          volume,
 	          NULL,
 	          LIBVSBSDL_OPEN_READ,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsbsdl_volume_open_file_io_handle(
+	          volume,
+	          file_io_handle,
+	          0,
 	          &error );
 
 	VSBSDL_TEST_ASSERT_EQUAL_INT(
@@ -924,6 +1513,23 @@ int vsbsdl_test_volume_open_file_io_handle(
 
 	libcerror_error_free(
 	 &error );
+
+	/* Test open
+	 */
+	result = libvsbsdl_volume_open_file_io_handle(
+	          volume,
+	          file_io_handle,
+	          LIBVSBSDL_OPEN_READ,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
 
 	/* Test open when already opened
 	 */
@@ -964,6 +1570,138 @@ int vsbsdl_test_volume_open_file_io_handle(
 	 "error",
 	 error );
 
+#if defined( HAVE_VSBSDL_TEST_RWLOCK_HOOK )
+
+	/* Test libvsbsdl_volume_open_file_io_handle with pthread_rwlock_wrlock failing
+	 */
+	result = libvsbsdl_volume_initialize(
+	          &volume,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "volume",
+	 volume );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	vsbsdl_test_pthread_rwlock_wrlock_attempts_before_fail = 0;
+
+	result = libvsbsdl_volume_open_file_io_handle(
+	          volume,
+	          file_io_handle,
+	          LIBVSBSDL_OPEN_READ,
+	          &error );
+
+	if( vsbsdl_test_pthread_rwlock_wrlock_attempts_before_fail != -1 )
+	{
+		vsbsdl_test_pthread_rwlock_wrlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSBSDL_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	result = libvsbsdl_volume_free(
+	          &volume,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "volume",
+	 volume );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+#if defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK )
+
+	/* Test libvsbsdl_volume_open_file_io_handle with pthread_rwlock_unlock failing
+	 */
+	result = libvsbsdl_volume_initialize(
+	          &volume,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "volume",
+	 volume );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	vsbsdl_test_pthread_rwlock_unlock_attempts_before_fail = 0;
+
+	result = libvsbsdl_volume_open_file_io_handle(
+	          volume,
+	          file_io_handle,
+	          LIBVSBSDL_OPEN_READ,
+	          &error );
+
+	if( vsbsdl_test_pthread_rwlock_unlock_attempts_before_fail != -1 )
+	{
+		vsbsdl_test_pthread_rwlock_unlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSBSDL_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	result = libvsbsdl_volume_free(
+	          &volume,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "volume",
+	 volume );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+#endif /* defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK ) */
+
+#endif /* defined( HAVE_VSBSDL_TEST_RWLOCK_HOOK ) */
+
 	result = libbfio_handle_free(
 	          &file_io_handle,
 	          &error );
@@ -974,12 +1712,169 @@ int vsbsdl_test_volume_open_file_io_handle(
 	 1 );
 
 	VSBSDL_TEST_ASSERT_IS_NULL(
-         "file_io_handle",
-         file_io_handle );
+	 "file_io_handle",
+	 file_io_handle );
 
-        VSBSDL_TEST_ASSERT_IS_NULL(
-         "error",
-         error );
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test open with unopened invalid file IO handle
+	 */
+	result = libbfio_file_initialize(
+	          &file_io_handle,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsbsdl_volume_initialize(
+	          &volume,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "volume",
+	 volume );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsbsdl_volume_open_file_io_handle(
+	          volume,
+	          file_io_handle,
+	          LIBVSBSDL_OPEN_READ,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libbfio_handle_free(
+	          &file_io_handle,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test open with unopened memory range containing invalid data
+	 */
+	result = libbfio_memory_range_initialize(
+	          &file_io_handle,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libbfio_memory_range_set(
+	          file_io_handle,
+	          empty_data,
+	          sizeof( empty_data ),
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsbsdl_volume_open_file_io_handle(
+	          volume,
+	          file_io_handle,
+	          LIBVSBSDL_OPEN_READ,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsbsdl_volume_free(
+	          &volume,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "volume",
+	 volume );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libbfio_handle_free(
+	          &file_io_handle,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
 
 	return( 1 );
 
@@ -1010,8 +1905,37 @@ on_error:
 int vsbsdl_test_volume_close(
      void )
 {
-	libcerror_error_t *error = NULL;
-	int result               = 0;
+	uint8_t volume_data[ 1024 ];
+
+	libbfio_handle_t *file_io_handle = NULL;
+	libcerror_error_t *error         = NULL;
+	libvsbsdl_volume_t *volume       = NULL;
+	void *memset_result              = NULL;
+	int result                       = 0;
+
+	/* Initialize test
+	 */
+	memset_result = memory_set(
+	                 volume_data,
+	                 0,
+	                 sizeof( volume_data ) );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	volume_data[ 512 ] = 0x57;
+	volume_data[ 513 ] = 0x45;
+	volume_data[ 514 ] = 0x56;
+	volume_data[ 515 ] = 0x82;
+
+	volume_data[ 644 ] = 0x57;
+	volume_data[ 645 ] = 0x45;
+	volume_data[ 646 ] = 0x56;
+	volume_data[ 647 ] = 0x82;
+
+	volume_data[ 650 ] = 0x08;
+	volume_data[ 651 ] = 0x00;
 
 	/* Test error cases
 	 */
@@ -1031,6 +1955,223 @@ int vsbsdl_test_volume_close(
 	libcerror_error_free(
 	 &error );
 
+	result = libvsbsdl_volume_initialize(
+	          &volume,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "volume",
+	 volume );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsbsdl_volume_close(
+	          volume,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = vsbsdl_test_open_file_io_handle(
+	          &file_io_handle,
+	          volume_data,
+	          sizeof( volume_data ),
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+#if defined( HAVE_VSBSDL_TEST_RWLOCK_HOOK )
+
+	result = libvsbsdl_volume_open_file_io_handle(
+	          volume,
+	          file_io_handle,
+	          LIBVSBSDL_OPEN_READ,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test libvsbsdl_volume_close with pthread_rwlock_wrlock failing
+	 */
+	vsbsdl_test_pthread_rwlock_wrlock_attempts_before_fail = 0;
+
+	result = libvsbsdl_volume_close(
+	          volume,
+	          &error );
+
+	if( vsbsdl_test_pthread_rwlock_wrlock_attempts_before_fail != -1 )
+	{
+		vsbsdl_test_pthread_rwlock_wrlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSBSDL_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#if defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK )
+
+	/* Test libvsbsdl_volume_close with pthread_rwlock_unlock failing
+	 */
+	vsbsdl_test_pthread_rwlock_unlock_attempts_before_fail = 0;
+
+	result = libvsbsdl_volume_close(
+	          volume,
+	          &error );
+
+	if( vsbsdl_test_pthread_rwlock_unlock_attempts_before_fail != -1 )
+	{
+		vsbsdl_test_pthread_rwlock_unlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSBSDL_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#else
+	result = libvsbsdl_volume_close(
+	          volume,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+#endif /* defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK ) */
+
+#endif /* defined( HAVE_VSBSDL_TEST_RWLOCK_HOOK ) */
+
+#if defined( HAVE_VSBSDL_TEST_MEMORY ) && defined( OPTIMIZATION_DISABLED )
+
+	result = libvsbsdl_volume_open_file_io_handle(
+	          volume,
+	          file_io_handle,
+	          LIBVSBSDL_OPEN_READ,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test libvsbsdl_volume_close with memset failing in libvsbsdl_io_handle_clear
+	 */
+	vsbsdl_test_memset_attempts_before_fail = 0;
+
+	result = libvsbsdl_volume_close(
+	          volume,
+	          &error );
+
+	if( vsbsdl_test_memset_attempts_before_fail != -1 )
+	{
+		vsbsdl_test_memset_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSBSDL_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_VSBSDL_TEST_MEMORY ) && defined( OPTIMIZATION_DISABLED ) */
+
+	/* Clean up
+	 */
+	result = libvsbsdl_volume_free(
+	          &volume,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "volume",
+	 volume );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = vsbsdl_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
 	return( 1 );
 
 on_error:
@@ -1038,6 +2179,18 @@ on_error:
 	{
 		libcerror_error_free(
 		 &error );
+	}
+	if( volume != NULL )
+	{
+		libvsbsdl_volume_free(
+		 &volume,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
 	}
 	return( 0 );
 }
@@ -1048,9 +2201,9 @@ on_error:
 int vsbsdl_test_volume_open_close(
      const system_character_t *source )
 {
-	libcerror_error_t *error  = NULL;
+	libcerror_error_t *error   = NULL;
 	libvsbsdl_volume_t *volume = NULL;
-	int result                = 0;
+	int result                 = 0;
 
 	/* Initialize test
 	 */
@@ -1189,8 +2342,12 @@ on_error:
 int vsbsdl_test_volume_signal_abort(
      libvsbsdl_volume_t *volume )
 {
-	libcerror_error_t *error = NULL;
-	int result               = 0;
+	libcerror_error_t *error              = NULL;
+	int result                            = 0;
+
+#if defined( __GNUC__ ) && !defined( LIBVSBSDL_DLL_IMPORT )
+	libvsbsdl_io_handle_t *safe_io_handle = NULL;
+#endif
 
 	/* Test regular cases
 	 */
@@ -1224,6 +2381,31 @@ int vsbsdl_test_volume_signal_abort(
 
 	libcerror_error_free(
 	 &error );
+
+#if defined( __GNUC__ ) && !defined( LIBVSBSDL_DLL_IMPORT )
+
+	safe_io_handle                                      = ( (libvsbsdl_internal_volume_t *) volume )->io_handle;
+	( (libvsbsdl_internal_volume_t *) volume )->io_handle = NULL;
+
+	result = libvsbsdl_volume_signal_abort(
+	          volume,
+	          &error );
+
+	( (libvsbsdl_internal_volume_t *) volume )->io_handle = safe_io_handle;
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#endif /* defined( __GNUC__ ) && !defined( LIBVSBSDL_DLL_IMPORT ) */
 
 	return( 1 );
 
@@ -1242,9 +2424,13 @@ on_error:
 int vsbsdl_test_volume_get_bytes_per_sector(
      libvsbsdl_volume_t *volume )
 {
-	libcerror_error_t *error  = NULL;
-	uint32_t bytes_per_sector = 0;
-	int result                = 0;
+	libcerror_error_t *error              = NULL;
+	uint32_t bytes_per_sector             = 0;
+	int result                            = 0;
+
+#if defined( __GNUC__ ) && !defined( LIBVSBSDL_DLL_IMPORT )
+	libvsbsdl_io_handle_t *safe_io_handle = NULL;
+#endif
 
 	/* Test regular cases
 	 */
@@ -1297,6 +2483,94 @@ int vsbsdl_test_volume_get_bytes_per_sector(
 
 	libcerror_error_free(
 	 &error );
+
+#if defined( __GNUC__ ) && !defined( LIBVSBSDL_DLL_IMPORT )
+
+	safe_io_handle                                      = ( (libvsbsdl_internal_volume_t *) volume )->io_handle;
+	( (libvsbsdl_internal_volume_t *) volume )->io_handle = NULL;
+
+	result = libvsbsdl_volume_get_bytes_per_sector(
+	          volume,
+	          &bytes_per_sector,
+	          &error );
+
+	( (libvsbsdl_internal_volume_t *) volume )->io_handle = safe_io_handle;
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#endif /* defined( __GNUC__ ) && !defined( LIBVSBSDL_DLL_IMPORT ) */
+
+#if defined( HAVE_VSBSDL_TEST_RWLOCK_HOOK )
+
+	/* Test libvsbsdl_volume_get_bytes_per_sector with pthread_rwlock_rdlock failing
+	 */
+	vsbsdl_test_pthread_rwlock_rdlock_attempts_before_fail = 0;
+
+	result = libvsbsdl_volume_get_bytes_per_sector(
+	          volume,
+	          &bytes_per_sector,
+	          &error );
+
+	if( vsbsdl_test_pthread_rwlock_rdlock_attempts_before_fail != -1 )
+	{
+		vsbsdl_test_pthread_rwlock_rdlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSBSDL_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#if defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK )
+
+	/* Test libvsbsdl_volume_get_bytes_per_sector with pthread_rwlock_unlock failing
+	 */
+	vsbsdl_test_pthread_rwlock_unlock_attempts_before_fail = 0;
+
+	result = libvsbsdl_volume_get_bytes_per_sector(
+	          volume,
+	          &bytes_per_sector,
+	          &error );
+
+	if( vsbsdl_test_pthread_rwlock_unlock_attempts_before_fail != -1 )
+	{
+		vsbsdl_test_pthread_rwlock_unlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSBSDL_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK ) */
+
+#endif /* defined( HAVE_VSBSDL_TEST_RWLOCK_HOOK ) */
 
 	return( 1 );
 
@@ -1371,6 +2645,68 @@ int vsbsdl_test_volume_get_number_of_partitions(
 	libcerror_error_free(
 	 &error );
 
+#if defined( HAVE_VSBSDL_TEST_RWLOCK_HOOK )
+
+	/* Test libvsbsdl_volume_get_number_of_partitions with pthread_rwlock_rdlock failing
+	 */
+	vsbsdl_test_pthread_rwlock_rdlock_attempts_before_fail = 0;
+
+	result = libvsbsdl_volume_get_number_of_partitions(
+	          volume,
+	          &number_of_partitions,
+	          &error );
+
+	if( vsbsdl_test_pthread_rwlock_rdlock_attempts_before_fail != -1 )
+	{
+		vsbsdl_test_pthread_rwlock_rdlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSBSDL_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#if defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK )
+
+	/* Test libvsbsdl_volume_get_number_of_partitions with pthread_rwlock_unlock failing
+	 */
+	vsbsdl_test_pthread_rwlock_unlock_attempts_before_fail = 0;
+
+	result = libvsbsdl_volume_get_number_of_partitions(
+	          volume,
+	          &number_of_partitions,
+	          &error );
+
+	if( vsbsdl_test_pthread_rwlock_unlock_attempts_before_fail != -1 )
+	{
+		vsbsdl_test_pthread_rwlock_unlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSBSDL_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK ) */
+
+#endif /* defined( HAVE_VSBSDL_TEST_RWLOCK_HOOK ) */
+
 	return( 1 );
 
 on_error:
@@ -1388,10 +2724,10 @@ on_error:
 int vsbsdl_test_volume_get_partition_by_index(
      libvsbsdl_volume_t *volume )
 {
-	libcerror_error_t *error                 = NULL;
-	libvsbsdl_partition_t *partition_by_index = 0;
-	int number_of_partitions                 = 0;
-	int result                               = 0;
+	libcerror_error_t *error                  = NULL;
+	libvsbsdl_partition_t *partition_by_index = NULL;
+	int number_of_partitions                  = 0;
+	int result                                = 0;
 
 	/* Test regular cases
 	 */
@@ -1513,6 +2849,173 @@ int vsbsdl_test_volume_get_partition_by_index(
 	libcerror_error_free(
 	 &error );
 
+	partition_by_index = (libvsbsdl_partition_t *) 0x12345678UL;
+
+	result = libvsbsdl_volume_get_partition_by_index(
+	          volume,
+	          0,
+	          &partition_by_index,
+	          &error );
+
+	partition_by_index = NULL;
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( HAVE_VSBSDL_TEST_MEMORY )
+
+	/* Test libvsbsdl_volume_get_partition_by_index with malloc failing in libvsbsdl_partition_initialize
+	 */
+	vsbsdl_test_malloc_attempts_before_fail = 0;
+
+	result = libvsbsdl_volume_get_partition_by_index(
+	          volume,
+	          0,
+	          &partition_by_index,
+	          &error );
+
+	if( vsbsdl_test_malloc_attempts_before_fail != -1 )
+	{
+		vsbsdl_test_malloc_attempts_before_fail = -1;
+
+		if( partition_by_index != NULL )
+		{
+			libvsbsdl_partition_free(
+			 &partition_by_index,
+			 NULL );
+		}
+	}
+	else
+	{
+		VSBSDL_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSBSDL_TEST_ASSERT_IS_NULL(
+		 "partition_by_index",
+		 partition_by_index );
+
+		VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_VSBSDL_TEST_MEMORY ) */
+
+#if defined( HAVE_VSBSDL_TEST_RWLOCK_HOOK )
+
+	/* Test libvsbsdl_volume_get_partition_by_index with pthread_rwlock_rdlock failing
+	 */
+	vsbsdl_test_pthread_rwlock_rdlock_attempts_before_fail = 0;
+
+	result = libvsbsdl_volume_get_partition_by_index(
+	          volume,
+	          0,
+	          &partition_by_index,
+	          &error );
+
+	if( vsbsdl_test_pthread_rwlock_rdlock_attempts_before_fail != -1 )
+	{
+		vsbsdl_test_pthread_rwlock_rdlock_attempts_before_fail = -1;
+
+		if( partition_by_index != NULL )
+		{
+			libvsbsdl_partition_free(
+			 &partition_by_index,
+			 NULL );
+		}
+	}
+	else
+	{
+		VSBSDL_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSBSDL_TEST_ASSERT_IS_NULL(
+		 "partition_by_index",
+		 partition_by_index );
+
+		VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#if defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK )
+
+	/* Test libvsbsdl_volume_get_partition_by_index with pthread_rwlock_unlock failing
+	 */
+	vsbsdl_test_pthread_rwlock_unlock_attempts_before_fail = 0;
+
+	result = libvsbsdl_volume_get_partition_by_index(
+	          volume,
+	          0,
+	          &partition_by_index,
+	          &error );
+
+	if( vsbsdl_test_pthread_rwlock_unlock_attempts_before_fail != -1 )
+	{
+		vsbsdl_test_pthread_rwlock_unlock_attempts_before_fail = -1;
+
+		if( partition_by_index != NULL )
+		{
+			libvsbsdl_partition_free(
+			 &partition_by_index,
+			 NULL );
+		}
+	}
+	else
+	{
+		VSBSDL_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+
+		if( partition_by_index != NULL )
+		{
+			result = libvsbsdl_partition_free(
+			          &partition_by_index,
+			          &error );
+
+			VSBSDL_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			VSBSDL_TEST_ASSERT_IS_NULL(
+			 "partition_by_index",
+			 partition_by_index );
+
+			VSBSDL_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+		}
+	}
+#endif /* defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK ) */
+
+#endif /* defined( HAVE_VSBSDL_TEST_RWLOCK_HOOK ) */
+
 	return( 1 );
 
 on_error:
@@ -1523,6 +3026,325 @@ on_error:
 	}
 	return( 0 );
 }
+
+#if defined( __GNUC__ ) && !defined( LIBVSBSDL_DLL_IMPORT )
+
+/* Tests the libvsbsdl_internal_volume_open_read function
+ * Returns 1 if successful or 0 if not
+ */
+int vsbsdl_test_internal_volume_open_read(
+     void )
+{
+	uint8_t volume_data[ 1024 ];
+
+	libbfio_handle_t *file_io_handle             = NULL;
+	libcerror_error_t *error                     = NULL;
+	libvsbsdl_internal_volume_t *internal_volume = NULL;
+	libvsbsdl_io_handle_t *safe_io_handle        = NULL;
+	libvsbsdl_volume_t *volume                   = NULL;
+	void *memset_result                          = NULL;
+	int result                                   = 0;
+
+	/* Initialize test
+	 */
+	memset_result = memory_set(
+	                 volume_data,
+	                 0,
+	                 sizeof( volume_data ) );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	result = libvsbsdl_volume_initialize(
+	          &volume,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "volume",
+	 volume );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	internal_volume = (libvsbsdl_internal_volume_t *) volume;
+
+	/* Set the BSD disklabel data at offset 512 of the volume data
+	 * The signature consists of 4 bytes and is located at offset 0 and 132
+	 * The number of partition entries consists of 2 bytes and is located at offset 138
+	 */
+	volume_data[ 512 ]     = 0x57;
+	volume_data[ 513 ]     = 0x45;
+	volume_data[ 514 ]     = 0x56;
+	volume_data[ 515 ]     = 0x82;
+
+	volume_data[ 644 ]     = 0x57;
+	volume_data[ 645 ]     = 0x45;
+	volume_data[ 646 ]     = 0x56;
+	volume_data[ 647 ]     = 0x82;
+
+	volume_data[ 650 ]     = 0x08;
+	volume_data[ 651 ]     = 0x00;
+
+	/* Test error cases
+	 */
+	result = libvsbsdl_internal_volume_open_read(
+	          NULL,
+	          NULL,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	safe_io_handle             = internal_volume->io_handle;
+	internal_volume->io_handle = NULL;
+
+	result = libvsbsdl_internal_volume_open_read(
+	          internal_volume,
+	          NULL,
+	          &error );
+
+	internal_volume->io_handle = safe_io_handle;
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsbsdl_internal_volume_open_read(
+	          internal_volume,
+	          NULL,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Initialize test
+	 * Set up a file IO handle with the volume data
+	 */
+	result = vsbsdl_test_open_file_io_handle(
+	          &file_io_handle,
+	          volume_data,
+	          sizeof( volume_data ),
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+#if defined( HAVE_VSBSDL_TEST_MEMORY )
+
+	/* Test libvsbsdl_internal_volume_open_read with malloc failing in libvsbsdl_disklabel_initialize
+	 */
+	vsbsdl_test_malloc_attempts_before_fail = 0;
+
+	result = libvsbsdl_internal_volume_open_read(
+	          internal_volume,
+	          file_io_handle,
+	          &error );
+
+	if( vsbsdl_test_malloc_attempts_before_fail != -1 )
+	{
+		vsbsdl_test_malloc_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSBSDL_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSBSDL_TEST_ASSERT_IS_NULL(
+		 "internal_volume->disklabel",
+		 internal_volume->disklabel );
+
+		VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_VSBSDL_TEST_MEMORY ) */
+
+	/* Test error case with invalid disklabel signature
+	 */
+	volume_data[ 512 ] = 0xff;
+
+	result = libvsbsdl_internal_volume_open_read(
+	          internal_volume,
+	          file_io_handle,
+	          &error );
+
+	volume_data[ 512 ] = 0x57;
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "internal_volume->disklabel",
+	 internal_volume->disklabel );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test regular cases
+	 */
+	result = libvsbsdl_internal_volume_open_read(
+	          internal_volume,
+	          file_io_handle,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 * The disklabel value is already set
+	 */
+	result = libvsbsdl_internal_volume_open_read(
+	          internal_volume,
+	          file_io_handle,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libvsbsdl_disklabel_free(
+	          &( internal_volume->disklabel ),
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsbsdl_volume_free(
+	          &volume,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "volume",
+	 volume );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = vsbsdl_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( volume != NULL )
+	{
+		if( internal_volume->disklabel != NULL )
+		{
+			libvsbsdl_disklabel_free(
+			 &( internal_volume->disklabel ),
+			 NULL );
+		}
+		libvsbsdl_volume_free(
+		 &volume,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#endif /* defined( __GNUC__ ) && !defined( LIBVSBSDL_DLL_IMPORT ) */
 
 /* The main program
  */
@@ -1538,7 +3360,7 @@ int main(
 {
 	libbfio_handle_t *file_io_handle = NULL;
 	libcerror_error_t *error         = NULL;
-	libvsbsdl_volume_t *volume        = NULL;
+	libvsbsdl_volume_t *volume       = NULL;
 	system_character_t *source       = NULL;
 	system_integer_t option          = 0;
 	size_t string_length             = 0;
@@ -1581,6 +3403,14 @@ int main(
 	 "libvsbsdl_volume_free",
 	 vsbsdl_test_volume_free );
 
+#if defined( __GNUC__ ) && !defined( LIBVSBSDL_DLL_IMPORT )
+
+	VSBSDL_TEST_RUN(
+	 "libvsbsdl_internal_volume_open_read",
+	 vsbsdl_test_internal_volume_open_read );
+
+#endif /* defined( __GNUC__ ) && !defined( LIBVSBSDL_DLL_IMPORT ) */
+
 #if !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 )
 	if( source != NULL )
 	{
@@ -1593,13 +3423,13 @@ int main(
 		 result,
 		 1 );
 
-	        VSBSDL_TEST_ASSERT_IS_NOT_NULL(
-	         "file_io_handle",
-	         file_io_handle );
+		VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+		 "file_io_handle",
+		 file_io_handle );
 
-	        VSBSDL_TEST_ASSERT_IS_NULL(
-	         "error",
-	         error );
+		VSBSDL_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
 
 		string_length = system_string_length(
 		                 source );
@@ -1622,9 +3452,9 @@ int main(
 		 result,
 		 1 );
 
-	        VSBSDL_TEST_ASSERT_IS_NULL(
-	         "error",
-	         error );
+		VSBSDL_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
 
 		result = libvsbsdl_check_volume_signature_file_io_handle(
 		          file_io_handle,
@@ -1696,9 +3526,8 @@ int main(
 
 #if defined( __GNUC__ ) && !defined( LIBVSBSDL_DLL_IMPORT )
 
-		/* TODO: add tests for libvsbsdl_volume_open_read */
-
-		/* TODO: add tests for libvsbsdl_volume_read_partition_entries */
+		/* TODO: add tests for libvsbsdl_volume_read_partition_entries
+		 */
 
 #endif /* defined( __GNUC__ ) && !defined( LIBVSBSDL_DLL_IMPORT ) */
 
@@ -1748,12 +3577,12 @@ int main(
 		 1 );
 
 		VSBSDL_TEST_ASSERT_IS_NULL(
-	         "file_io_handle",
-	         file_io_handle );
+		 "file_io_handle",
+		 file_io_handle );
 
-	        VSBSDL_TEST_ASSERT_IS_NULL(
-	         "error",
-	         error );
+		VSBSDL_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
 	}
 #endif /* !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 ) */
 

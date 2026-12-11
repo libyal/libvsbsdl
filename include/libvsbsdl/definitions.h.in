@@ -35,7 +35,7 @@
 enum LIBVSBSDL_ENDIAN
 {
 	LIBVSBSDL_ENDIAN_BIG		= (int) 'b',
-	LIBVSBSDL_ENDIAN_LITTLE		= (int) 'l',
+	LIBVSBSDL_ENDIAN_LITTLE		= (int) 'l'
 };
 
 /* The access flags definitions
@@ -46,16 +46,19 @@ enum LIBVSBSDL_ENDIAN
 enum LIBVSBSDL_ACCESS_FLAGS
 {
 	LIBVSBSDL_ACCESS_FLAG_READ	= 0x01,
-/* Reserved: not supported yet */
+	/* Reserved: not supported yet
+	 */
 	LIBVSBSDL_ACCESS_FLAG_WRITE	= 0x02
 };
 
 /* The file access macros
  */
 #define LIBVSBSDL_OPEN_READ		( LIBVSBSDL_ACCESS_FLAG_READ )
-/* Reserved: not supported yet */
+/* Reserved: not supported yet
+ */
 #define LIBVSBSDL_OPEN_WRITE		( LIBVSBSDL_ACCESS_FLAG_WRITE )
-/* Reserved: not supported yet */
+/* Reserved: not supported yet
+ */
 #define LIBVSBSDL_OPEN_READ_WRITE	( LIBVSBSDL_ACCESS_FLAG_READ | LIBVSBSDL_ACCESS_FLAG_WRITE )
 
 #endif /* !defined( _LIBVSBSDL_DEFINITIONS_H ) */

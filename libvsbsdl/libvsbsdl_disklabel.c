@@ -214,7 +214,7 @@ int libvsbsdl_disklabel_read_data(
 
 		return( -1 );
 	}
-	if( ( data_size < sizeof( vsmbr_disklabel_header_t ) )
+	if( ( data_size < sizeof( vsbsdl_disklabel_header_t ) )
 	 || ( data_size > (size_t) SSIZE_MAX ) )
 	{
 		libcerror_error_set(
@@ -239,7 +239,7 @@ int libvsbsdl_disklabel_read_data(
 	}
 #endif
 	if( memory_compare(
-	     ( (vsmbr_disklabel_header_t *) data )->signature1,
+	     ( (vsbsdl_disklabel_header_t *) data )->signature1,
 	     "WEV\x82",
 	     4 ) != 0 )
 	{
@@ -253,7 +253,7 @@ int libvsbsdl_disklabel_read_data(
 		return( -1 );
 	}
 	if( memory_compare(
-	     ( (vsmbr_disklabel_header_t *) data )->signature2,
+	     ( (vsbsdl_disklabel_header_t *) data )->signature2,
 	     "WEV\x82",
 	     4 ) != 0 )
 	{
@@ -267,11 +267,11 @@ int libvsbsdl_disklabel_read_data(
 		return( -1 );
 	}
 	byte_stream_copy_to_uint32_little_endian(
-	 ( (vsmbr_disklabel_header_t *) data )->bytes_per_sector,
+	 ( (vsbsdl_disklabel_header_t *) data )->bytes_per_sector,
 	 disklabel->bytes_per_sector );
 
 	byte_stream_copy_to_uint16_little_endian(
-	 ( (vsmbr_disklabel_header_t *) data )->number_of_partition_entries,
+	 ( (vsbsdl_disklabel_header_t *) data )->number_of_partition_entries,
 	 number_of_partition_entries );
 
 #if defined( HAVE_DEBUG_OUTPUT )
@@ -280,13 +280,13 @@ int libvsbsdl_disklabel_read_data(
 		libcnotify_printf(
 		 "%s: signature1\t\t\t\t: %c%c%c\\x%02" PRIx8 "\n",
 		 function,
-		 ( (vsmbr_disklabel_header_t *) data )->signature1[ 0 ],
-		 ( (vsmbr_disklabel_header_t *) data )->signature1[ 1 ],
-		 ( (vsmbr_disklabel_header_t *) data )->signature1[ 2 ],
-		 ( (vsmbr_disklabel_header_t *) data )->signature1[ 3 ] );
+		 ( (vsbsdl_disklabel_header_t *) data )->signature1[ 0 ],
+		 ( (vsbsdl_disklabel_header_t *) data )->signature1[ 1 ],
+		 ( (vsbsdl_disklabel_header_t *) data )->signature1[ 2 ],
+		 ( (vsbsdl_disklabel_header_t *) data )->signature1[ 3 ] );
 
 		byte_stream_copy_to_uint16_little_endian(
-		 ( (vsmbr_disklabel_header_t *) data )->drive_type,
+		 ( (vsbsdl_disklabel_header_t *) data )->drive_type,
 		 value_16bit );
 		libcnotify_printf(
 		 "%s: drive type\t\t\t\t: %" PRIu16 "\n",
@@ -294,7 +294,7 @@ int libvsbsdl_disklabel_read_data(
 		 value_16bit );
 
 		byte_stream_copy_to_uint16_little_endian(
-		 ( (vsmbr_disklabel_header_t *) data )->drive_sub_type,
+		 ( (vsbsdl_disklabel_header_t *) data )->drive_sub_type,
 		 value_16bit );
 		libcnotify_printf(
 		 "%s: drive sub type\t\t\t\t: %" PRIu16 "\n",
@@ -305,7 +305,7 @@ int libvsbsdl_disklabel_read_data(
 		 "%s: drive type name:\n",
 		 function );
 		libcnotify_print_data(
-		 ( (vsmbr_disklabel_header_t *) data )->drive_type_name,
+		 ( (vsbsdl_disklabel_header_t *) data )->drive_type_name,
 		 16,
 		 0 );
 
@@ -313,7 +313,7 @@ int libvsbsdl_disklabel_read_data(
 		 "%s: unknown1:\n",
 		 function );
 		libcnotify_print_data(
-		 ( (vsmbr_disklabel_header_t *) data )->unknown1,
+		 ( (vsbsdl_disklabel_header_t *) data )->unknown1,
 		 16,
 		 0 );
 
@@ -323,7 +323,7 @@ int libvsbsdl_disklabel_read_data(
 		 disklabel->bytes_per_sector );
 
 		byte_stream_copy_to_uint32_little_endian(
-		 ( (vsmbr_disklabel_header_t *) data )->sectors_per_track,
+		 ( (vsbsdl_disklabel_header_t *) data )->sectors_per_track,
 		 value_32bit );
 		libcnotify_printf(
 		 "%s: sectors per track\t\t\t: %" PRIu32 "\n",
@@ -331,7 +331,7 @@ int libvsbsdl_disklabel_read_data(
 		 value_32bit );
 
 		byte_stream_copy_to_uint32_little_endian(
-		 ( (vsmbr_disklabel_header_t *) data )->tracks_per_cylinder,
+		 ( (vsbsdl_disklabel_header_t *) data )->tracks_per_cylinder,
 		 value_32bit );
 		libcnotify_printf(
 		 "%s: tracks per cylinder\t\t\t: %" PRIu32 "\n",
@@ -339,7 +339,7 @@ int libvsbsdl_disklabel_read_data(
 		 value_32bit );
 
 		byte_stream_copy_to_uint32_little_endian(
-		 ( (vsmbr_disklabel_header_t *) data )->cylinders_per_unit,
+		 ( (vsbsdl_disklabel_header_t *) data )->cylinders_per_unit,
 		 value_32bit );
 		libcnotify_printf(
 		 "%s: cylinders per unit\t\t\t: %" PRIu32 "\n",
@@ -347,7 +347,7 @@ int libvsbsdl_disklabel_read_data(
 		 value_32bit );
 
 		byte_stream_copy_to_uint32_little_endian(
-		 ( (vsmbr_disklabel_header_t *) data )->sectors_per_cylinder,
+		 ( (vsbsdl_disklabel_header_t *) data )->sectors_per_cylinder,
 		 value_32bit );
 		libcnotify_printf(
 		 "%s: sectors per cylinder\t\t\t: %" PRIu32 "\n",
@@ -355,7 +355,7 @@ int libvsbsdl_disklabel_read_data(
 		 value_32bit );
 
 		byte_stream_copy_to_uint32_little_endian(
-		 ( (vsmbr_disklabel_header_t *) data )->sectors_per_unit,
+		 ( (vsbsdl_disklabel_header_t *) data )->sectors_per_unit,
 		 value_32bit );
 		libcnotify_printf(
 		 "%s: sectors per unit\t\t\t\t: %" PRIu32 "\n",
@@ -363,7 +363,7 @@ int libvsbsdl_disklabel_read_data(
 		 value_32bit );
 
 		byte_stream_copy_to_uint16_little_endian(
-		 ( (vsmbr_disklabel_header_t *) data )->spare_sectors_per_track,
+		 ( (vsbsdl_disklabel_header_t *) data )->spare_sectors_per_track,
 		 value_16bit );
 		libcnotify_printf(
 		 "%s: spare sectors per track\t\t\t: %" PRIu16 "\n",
@@ -371,7 +371,7 @@ int libvsbsdl_disklabel_read_data(
 		 value_16bit );
 
 		byte_stream_copy_to_uint16_little_endian(
-		 ( (vsmbr_disklabel_header_t *) data )->spare_sectors_per_cylinder,
+		 ( (vsbsdl_disklabel_header_t *) data )->spare_sectors_per_cylinder,
 		 value_16bit );
 		libcnotify_printf(
 		 "%s: spare sectors per cylinder\t\t: %" PRIu16 "\n",
@@ -379,7 +379,7 @@ int libvsbsdl_disklabel_read_data(
 		 value_16bit );
 
 		byte_stream_copy_to_uint32_little_endian(
-		 ( (vsmbr_disklabel_header_t *) data )->alternate_sectors_per_unit,
+		 ( (vsbsdl_disklabel_header_t *) data )->alternate_sectors_per_unit,
 		 value_32bit );
 		libcnotify_printf(
 		 "%s: alternate sectors per unit\t\t: %" PRIu32 "\n",
@@ -387,7 +387,7 @@ int libvsbsdl_disklabel_read_data(
 		 value_32bit );
 
 		byte_stream_copy_to_uint16_little_endian(
-		 ( (vsmbr_disklabel_header_t *) data )->unknown2,
+		 ( (vsbsdl_disklabel_header_t *) data )->unknown2,
 		 value_16bit );
 		libcnotify_printf(
 		 "%s: unknown2\t\t\t\t\t: 0x%04" PRIx16 "\n",
@@ -395,7 +395,7 @@ int libvsbsdl_disklabel_read_data(
 		 value_16bit );
 
 		byte_stream_copy_to_uint16_little_endian(
-		 ( (vsmbr_disklabel_header_t *) data )->unknown3,
+		 ( (vsbsdl_disklabel_header_t *) data )->unknown3,
 		 value_16bit );
 		libcnotify_printf(
 		 "%s: unknown3\t\t\t\t\t: 0x%04" PRIx16 "\n",
@@ -403,7 +403,7 @@ int libvsbsdl_disklabel_read_data(
 		 value_16bit );
 
 		byte_stream_copy_to_uint16_little_endian(
-		 ( (vsmbr_disklabel_header_t *) data )->unknown4,
+		 ( (vsbsdl_disklabel_header_t *) data )->unknown4,
 		 value_16bit );
 		libcnotify_printf(
 		 "%s: unknown4\t\t\t\t\t: 0x%04" PRIx16 "\n",
@@ -411,7 +411,7 @@ int libvsbsdl_disklabel_read_data(
 		 value_16bit );
 
 		byte_stream_copy_to_uint16_little_endian(
-		 ( (vsmbr_disklabel_header_t *) data )->unknown5,
+		 ( (vsbsdl_disklabel_header_t *) data )->unknown5,
 		 value_16bit );
 		libcnotify_printf(
 		 "%s: unknown5\t\t\t\t\t: 0x%04" PRIx16 "\n",
@@ -419,7 +419,7 @@ int libvsbsdl_disklabel_read_data(
 		 value_16bit );
 
 		byte_stream_copy_to_uint32_little_endian(
-		 ( (vsmbr_disklabel_header_t *) data )->unknown6,
+		 ( (vsbsdl_disklabel_header_t *) data )->unknown6,
 		 value_32bit );
 		libcnotify_printf(
 		 "%s: unknown6\t\t\t\t\t: 0x%08" PRIx32 "\n",
@@ -427,7 +427,7 @@ int libvsbsdl_disklabel_read_data(
 		 value_32bit );
 
 		byte_stream_copy_to_uint32_little_endian(
-		 ( (vsmbr_disklabel_header_t *) data )->unknown7,
+		 ( (vsbsdl_disklabel_header_t *) data )->unknown7,
 		 value_32bit );
 		libcnotify_printf(
 		 "%s: unknown7\t\t\t\t\t: 0x%08" PRIx32 "\n",
@@ -435,7 +435,7 @@ int libvsbsdl_disklabel_read_data(
 		 value_32bit );
 
 		byte_stream_copy_to_uint32_little_endian(
-		 ( (vsmbr_disklabel_header_t *) data )->flags,
+		 ( (vsbsdl_disklabel_header_t *) data )->flags,
 		 value_32bit );
 		libcnotify_printf(
 		 "%s: flags\t\t\t\t\t: 0x%08" PRIx32 "\n",
@@ -446,7 +446,7 @@ int libvsbsdl_disklabel_read_data(
 		 "%s: unknown8:\n",
 		 function );
 		libcnotify_print_data(
-		 ( (vsmbr_disklabel_header_t *) data )->unknown8,
+		 ( (vsbsdl_disklabel_header_t *) data )->unknown8,
 		 20,
 		 0 );
 
@@ -454,20 +454,20 @@ int libvsbsdl_disklabel_read_data(
 		 "%s: unknown9:\n",
 		 function );
 		libcnotify_print_data(
-		 ( (vsmbr_disklabel_header_t *) data )->unknown9,
+		 ( (vsbsdl_disklabel_header_t *) data )->unknown9,
 		 20,
 		 0 );
 
 		libcnotify_printf(
 		 "%s: signature2\t\t\t\t: %c%c%c\\x%02" PRIx8 "\n",
 		 function,
-		 ( (vsmbr_disklabel_header_t *) data )->signature2[ 0 ],
-		 ( (vsmbr_disklabel_header_t *) data )->signature2[ 1 ],
-		 ( (vsmbr_disklabel_header_t *) data )->signature2[ 2 ],
-		 ( (vsmbr_disklabel_header_t *) data )->signature2[ 3 ] );
+		 ( (vsbsdl_disklabel_header_t *) data )->signature2[ 0 ],
+		 ( (vsbsdl_disklabel_header_t *) data )->signature2[ 1 ],
+		 ( (vsbsdl_disklabel_header_t *) data )->signature2[ 2 ],
+		 ( (vsbsdl_disklabel_header_t *) data )->signature2[ 3 ] );
 
 		byte_stream_copy_to_uint16_little_endian(
-		 ( (vsmbr_disklabel_header_t *) data )->checksum,
+		 ( (vsbsdl_disklabel_header_t *) data )->checksum,
 		 value_16bit );
 		libcnotify_printf(
 		 "%s: checksum\t\t\t\t\t: 0x%04" PRIx16 "\n",
@@ -480,7 +480,7 @@ int libvsbsdl_disklabel_read_data(
 		 number_of_partition_entries );
 
 		byte_stream_copy_to_uint32_little_endian(
-		 ( (vsmbr_disklabel_header_t *) data )->boot_area_size,
+		 ( (vsbsdl_disklabel_header_t *) data )->boot_area_size,
 		 value_32bit );
 		libcnotify_printf(
 		 "%s: boot area size\t\t\t\t: %" PRIu32 "\n",
@@ -488,7 +488,7 @@ int libvsbsdl_disklabel_read_data(
 		 value_32bit );
 
 		byte_stream_copy_to_uint32_little_endian(
-		 ( (vsmbr_disklabel_header_t *) data )->maximum_superblock_size,
+		 ( (vsbsdl_disklabel_header_t *) data )->maximum_superblock_size,
 		 value_32bit );
 		libcnotify_printf(
 		 "%s: maximum superblock size\t\t\t: %" PRIu32 "\n",
@@ -500,7 +500,7 @@ int libvsbsdl_disklabel_read_data(
 	}
 #endif /* defined( HAVE_DEBUG_OUTPUT ) */
 
-	data_offset = sizeof( vsmbr_disklabel_header_t );
+	data_offset = sizeof( vsbsdl_disklabel_header_t );
 
 	if( ( number_of_partition_entries != 8 )
 	 && ( number_of_partition_entries != 16 ) )

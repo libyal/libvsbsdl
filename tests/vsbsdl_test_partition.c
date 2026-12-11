@@ -219,7 +219,7 @@ int vsbsdl_test_partition_initialize(
 	int result                                   = 0;
 
 #if defined( HAVE_VSBSDL_TEST_MEMORY )
-	int number_of_malloc_fail_tests              = 2;
+	int number_of_malloc_fail_tests              = 30;
 	int number_of_memset_fail_tests              = 1;
 	int test_number                              = 0;
 #endif
@@ -345,6 +345,48 @@ int vsbsdl_test_partition_initialize(
 
 	result = libvsbsdl_partition_initialize(
 	          &partition,
+	          NULL,
+	          NULL,
+	          partition_entry,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	io_handle->bytes_per_sector = 0;
+
+	result = libvsbsdl_partition_initialize(
+	          &partition,
+	          io_handle,
+	          NULL,
+	          partition_entry,
+	          &error );
+
+	io_handle->bytes_per_sector = 512;
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsbsdl_partition_initialize(
+	          &partition,
 	          io_handle,
 	          NULL,
 	          NULL,
@@ -362,7 +404,32 @@ int vsbsdl_test_partition_initialize(
 	libcerror_error_free(
 	 &error );
 
-/* TODO test libvsbsdl_partition_entry_get_size failing */
+	/* Test error case where partition offset exceeds INT64_MAX
+	 */
+	io_handle->bytes_per_sector   = 0xffffffffUL;
+	partition_entry->start_sector = 0xffffffffUL;
+
+	result = libvsbsdl_partition_initialize(
+	          &partition,
+	          io_handle,
+	          NULL,
+	          partition_entry,
+	          &error );
+
+	io_handle->bytes_per_sector   = 512;
+	partition_entry->start_sector = 0;
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
 
 #if defined( HAVE_VSBSDL_TEST_MEMORY )
 
@@ -747,6 +814,7 @@ int vsbsdl_test_internal_partition_read_buffer_from_file_io_handle(
 	uint8_t buffer[ VSBSDL_TEST_PARTITION_READ_BUFFER_SIZE ];
 
 	libcerror_error_t *error          = NULL;
+	libfdata_vector_t *safe_vector    = NULL;
 	time_t timestamp                  = 0;
 	size64_t partition_size           = 0;
 	size64_t remaining_partition_size = 0;
@@ -1043,6 +1111,47 @@ int vsbsdl_test_internal_partition_read_buffer_from_file_io_handle(
 	              (libvsbsdl_internal_partition_t *) partition,
 	              ( (libvsbsdl_internal_partition_t *) partition )->file_io_handle,
 	              buffer,
+	              0,
+	              &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) 0 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	( (libvsbsdl_internal_partition_t *) partition )->current_offset = -1;
+
+	read_count = libvsbsdl_internal_partition_read_buffer_from_file_io_handle(
+	              (libvsbsdl_internal_partition_t *) partition,
+	              ( (libvsbsdl_internal_partition_t *) partition )->file_io_handle,
+	              buffer,
+	              VSBSDL_TEST_PARTITION_READ_BUFFER_SIZE,
+	              &error );
+
+	( (libvsbsdl_internal_partition_t *) partition )->current_offset = 0;
+
+	VSBSDL_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	read_count = libvsbsdl_internal_partition_read_buffer_from_file_io_handle(
+	              (libvsbsdl_internal_partition_t *) partition,
+	              ( (libvsbsdl_internal_partition_t *) partition )->file_io_handle,
+	              buffer,
 	              (size_t) SSIZE_MAX + 1,
 	              &error );
 
@@ -1057,6 +1166,63 @@ int vsbsdl_test_internal_partition_read_buffer_from_file_io_handle(
 
 	libcerror_error_free(
 	 &error );
+
+	safe_vector                                                      = ( (libvsbsdl_internal_partition_t *) partition )->sectors_vector;
+	( (libvsbsdl_internal_partition_t *) partition )->sectors_vector = NULL;
+
+	read_count = libvsbsdl_internal_partition_read_buffer_from_file_io_handle(
+	              (libvsbsdl_internal_partition_t *) partition,
+	              ( (libvsbsdl_internal_partition_t *) partition )->file_io_handle,
+	              buffer,
+	              VSBSDL_TEST_PARTITION_READ_BUFFER_SIZE,
+	              &error );
+
+	( (libvsbsdl_internal_partition_t *) partition )->sectors_vector = safe_vector;
+
+	VSBSDL_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( HAVE_VSBSDL_TEST_MEMORY ) && defined( OPTIMIZATION_DISABLED )
+
+	/* Test libvsbsdl_internal_partition_read_buffer_from_file_io_handle with memcpy failing
+	 */
+	vsbsdl_test_memcpy_attempts_before_fail = 0;
+
+	read_count = libvsbsdl_internal_partition_read_buffer_from_file_io_handle(
+	              (libvsbsdl_internal_partition_t *) partition,
+	              ( (libvsbsdl_internal_partition_t *) partition )->file_io_handle,
+	              buffer,
+	              VSBSDL_TEST_PARTITION_READ_BUFFER_SIZE,
+	              &error );
+
+	if( vsbsdl_test_memcpy_attempts_before_fail != -1 )
+	{
+		vsbsdl_test_memcpy_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSBSDL_TEST_ASSERT_EQUAL_SSIZE(
+		 "read_count",
+		 read_count,
+		 (ssize_t) -1 );
+
+		VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_VSBSDL_TEST_MEMORY ) && defined( OPTIMIZATION_DISABLED ) */
 
 	return( 1 );
 
@@ -2551,6 +2717,472 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libvsbsdl_partition_get_entry_index function
+ * Returns 1 if successful or 0 if not
+ */
+int vsbsdl_test_partition_get_entry_index(
+     libvsbsdl_partition_t *partition )
+{
+	libcerror_error_t *error = NULL;
+	uint16_t entry_index     = 0;
+	int result               = 0;
+
+	/* Test regular cases
+	 */
+	result = libvsbsdl_partition_get_entry_index(
+	          partition,
+	          &entry_index,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libvsbsdl_partition_get_entry_index(
+	          NULL,
+	          &entry_index,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsbsdl_partition_get_entry_index(
+	          partition,
+	          NULL,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( HAVE_VSBSDL_TEST_RWLOCK_HOOK )
+
+	/* Test libvsbsdl_partition_get_entry_index with pthread_rwlock_rdlock failing in libcthreads_read_write_lock_grab_for_read
+	 */
+	vsbsdl_test_pthread_rwlock_rdlock_attempts_before_fail = 0;
+
+	result = libvsbsdl_partition_get_entry_index(
+	          partition,
+	          &entry_index,
+	          &error );
+
+	if( vsbsdl_test_pthread_rwlock_rdlock_attempts_before_fail != -1 )
+	{
+		vsbsdl_test_pthread_rwlock_rdlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSBSDL_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Test libvsbsdl_partition_get_entry_index with pthread_rwlock_unlock failing in libcthreads_read_write_lock_release_for_read
+	 */
+	vsbsdl_test_pthread_rwlock_unlock_attempts_before_fail = 0;
+
+	result = libvsbsdl_partition_get_entry_index(
+	          partition,
+	          &entry_index,
+	          &error );
+
+	if( vsbsdl_test_pthread_rwlock_unlock_attempts_before_fail != -1 )
+	{
+		vsbsdl_test_pthread_rwlock_unlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSBSDL_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_VSBSDL_TEST_RWLOCK_HOOK ) */
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libvsbsdl_partition_get_name_string function
+ * Returns 1 if successful or 0 if not
+ */
+int vsbsdl_test_partition_get_name_string(
+     libvsbsdl_partition_t *partition )
+{
+	char name_string[ 16 ];
+
+	libcerror_error_t *error                          = NULL;
+	int result                                        = 0;
+
+#if defined( __GNUC__ ) && !defined( LIBVSBSDL_DLL_IMPORT )
+	libvsbsdl_partition_entry_t *safe_partition_entry = NULL;
+#endif
+
+	/* Test regular cases
+	 */
+	result = libvsbsdl_partition_get_name_string(
+	          partition,
+	          name_string,
+	          sizeof( name_string ),
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libvsbsdl_partition_get_name_string(
+	          NULL,
+	          name_string,
+	          sizeof( name_string ),
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsbsdl_partition_get_name_string(
+	          partition,
+	          NULL,
+	          sizeof( name_string ),
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsbsdl_partition_get_name_string(
+	          partition,
+	          name_string,
+	          1,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsbsdl_partition_get_name_string(
+	          partition,
+	          name_string,
+	          (size_t) SSIZE_MAX + 1,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( __GNUC__ ) && !defined( LIBVSBSDL_DLL_IMPORT )
+
+	safe_partition_entry                                            = ( (libvsbsdl_internal_partition_t *) partition )->partition_entry;
+	( (libvsbsdl_internal_partition_t *) partition )->partition_entry = NULL;
+
+	result = libvsbsdl_partition_get_name_string(
+	          partition,
+	          name_string,
+	          sizeof( name_string ),
+	          &error );
+
+	( (libvsbsdl_internal_partition_t *) partition )->partition_entry = safe_partition_entry;
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#endif /* defined( __GNUC__ ) && !defined( LIBVSBSDL_DLL_IMPORT ) */
+
+#if defined( HAVE_VSBSDL_TEST_RWLOCK_HOOK )
+
+	/* Test libvsbsdl_partition_get_name_string with pthread_rwlock_rdlock failing in libcthreads_read_write_lock_grab_for_read
+	 */
+	vsbsdl_test_pthread_rwlock_rdlock_attempts_before_fail = 0;
+
+	result = libvsbsdl_partition_get_name_string(
+	          partition,
+	          name_string,
+	          sizeof( name_string ),
+	          &error );
+
+	if( vsbsdl_test_pthread_rwlock_rdlock_attempts_before_fail != -1 )
+	{
+		vsbsdl_test_pthread_rwlock_rdlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSBSDL_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Test libvsbsdl_partition_get_name_string with pthread_rwlock_unlock failing in libcthreads_read_write_lock_release_for_read
+	 */
+	vsbsdl_test_pthread_rwlock_unlock_attempts_before_fail = 0;
+
+	result = libvsbsdl_partition_get_name_string(
+	          partition,
+	          name_string,
+	          sizeof( name_string ),
+	          &error );
+
+	if( vsbsdl_test_pthread_rwlock_unlock_attempts_before_fail != -1 )
+	{
+		vsbsdl_test_pthread_rwlock_unlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSBSDL_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_VSBSDL_TEST_RWLOCK_HOOK ) */
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libvsbsdl_partition_get_volume_offset function
+ * Returns 1 if successful or 0 if not
+ */
+int vsbsdl_test_partition_get_volume_offset(
+     libvsbsdl_partition_t *partition )
+{
+	libcerror_error_t *error = NULL;
+	off64_t volume_offset    = 0;
+	int result               = 0;
+
+	/* Test regular cases
+	 */
+	result = libvsbsdl_partition_get_volume_offset(
+	          partition,
+	          &volume_offset,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libvsbsdl_partition_get_volume_offset(
+	          NULL,
+	          &volume_offset,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsbsdl_partition_get_volume_offset(
+	          partition,
+	          NULL,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( HAVE_VSBSDL_TEST_RWLOCK_HOOK )
+
+	/* Test libvsbsdl_partition_get_volume_offset with pthread_rwlock_rdlock failing in libcthreads_read_write_lock_grab_for_read
+	 */
+	vsbsdl_test_pthread_rwlock_rdlock_attempts_before_fail = 0;
+
+	result = libvsbsdl_partition_get_volume_offset(
+	          partition,
+	          &volume_offset,
+	          &error );
+
+	if( vsbsdl_test_pthread_rwlock_rdlock_attempts_before_fail != -1 )
+	{
+		vsbsdl_test_pthread_rwlock_rdlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSBSDL_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Test libvsbsdl_partition_get_volume_offset with pthread_rwlock_unlock failing in libcthreads_read_write_lock_release_for_read
+	 */
+	vsbsdl_test_pthread_rwlock_unlock_attempts_before_fail = 0;
+
+	result = libvsbsdl_partition_get_volume_offset(
+	          partition,
+	          &volume_offset,
+	          &error );
+
+	if( vsbsdl_test_pthread_rwlock_unlock_attempts_before_fail != -1 )
+	{
+		vsbsdl_test_pthread_rwlock_unlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSBSDL_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_VSBSDL_TEST_RWLOCK_HOOK ) */
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -2563,15 +3195,15 @@ int main(
      char * const argv[] )
 #endif
 {
-	libbfio_handle_t *file_io_handle = NULL;
-	libcerror_error_t *error         = NULL;
+	libbfio_handle_t *file_io_handle  = NULL;
+	libcerror_error_t *error          = NULL;
 	libvsbsdl_partition_t *partition  = NULL;
 	libvsbsdl_volume_t *volume        = NULL;
-	system_character_t *source       = NULL;
-	system_integer_t option          = 0;
-	size_t string_length             = 0;
-	int number_of_partitions         = 0;
-	int result                       = 0;
+	system_character_t *source        = NULL;
+	system_integer_t option           = 0;
+	size_t string_length              = 0;
+	int number_of_partitions          = 0;
+	int result                        = 0;
 
 	while( ( option = vsbsdl_test_getopt(
 	                   argc,
@@ -2771,6 +3403,21 @@ int main(
 			VSBSDL_TEST_RUN_WITH_ARGS(
 			 "libvsbsdl_partition_get_size",
 			 vsbsdl_test_partition_get_size,
+			 partition );
+
+			VSBSDL_TEST_RUN_WITH_ARGS(
+			 "libvsbsdl_partition_get_entry_index",
+			 vsbsdl_test_partition_get_entry_index,
+			 partition );
+
+			VSBSDL_TEST_RUN_WITH_ARGS(
+			 "libvsbsdl_partition_get_name_string",
+			 vsbsdl_test_partition_get_name_string,
+			 partition );
+
+			VSBSDL_TEST_RUN_WITH_ARGS(
+			 "libvsbsdl_partition_get_volume_offset",
+			 vsbsdl_test_partition_get_volume_offset,
 			 partition );
 
 			result = libvsbsdl_partition_free(

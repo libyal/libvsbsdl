@@ -19,8 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#if !defined( _LIBVSBSDL_DISK_LABEL_H )
-#define _LIBVSBSDL_DISK_LABEL_H
+#if !defined( _LIBVSBSDL_DISKLABEL_H )
+#define _LIBVSBSDL_DISKLABEL_H
 
 #include <common.h>
 #include <types.h>
@@ -87,5 +87,5 @@ int libvsbsdl_disklabel_get_partition_entry_by_index(
 }
 #endif
 
-#endif /* !defined( _LIBVSBSDL_DISK_LABEL_H ) */
+#endif /* !defined( _LIBVSBSDL_DISKLABEL_H ) */
 
