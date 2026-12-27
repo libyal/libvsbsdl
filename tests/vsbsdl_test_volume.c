@@ -3325,7 +3325,8 @@ on_error:
 	}
 	if( volume != NULL )
 	{
-		if( internal_volume->disklabel != NULL )
+		if( ( internal_volume != NULL )
+		 && ( internal_volume->disklabel != NULL ) )
 		{
 			libvsbsdl_disklabel_free(
 			 &( internal_volume->disklabel ),

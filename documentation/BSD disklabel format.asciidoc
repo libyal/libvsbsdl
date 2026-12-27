@@ -146,7 +146,7 @@ the array, not the number of partitions allocated.
 | Value | Identifier | Description
 | 0x00000001 | D_REMOVABLE | Removable media
 | 0x00000002 | D_ECC | Media supports error-correction codes (ECC)
-| 0x00000004 | D_BADSECT | Media suppors bad sectro forwarding
+| 0x00000004 | D_BADSECT | Media supports bad sector forwarding
 | 0x00000008 | D_RAMDISK | Emulated media using RAM
 | 0x00000010 | D_CHAIN | Media can do back-to-back transfers
 |===
@@ -167,7 +167,7 @@ The partition entry is 16 bytes of size and consists of:
 |===
 
 [NOTE]
-An emtpy partition entry consists of 0-byte values.
+An empty partition entry consists of 0-byte values.
 
 ==== [[file_system_types]]File system types
 

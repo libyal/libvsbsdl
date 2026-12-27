@@ -41,7 +41,7 @@ struct libvsbsdl_io_handle
 	 */
 	uint32_t bytes_per_sector;
 
-	/* Value to indicate if abort was signalled
+	/* Value to indicate if abort was signaled
 	 */
 	int abort;
 };
