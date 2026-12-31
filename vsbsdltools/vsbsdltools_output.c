@@ -40,6 +40,10 @@ int vsbsdltools_output_initialize(
 {
 	static char *function = "vsbsdltools_output_initialize";
 
+#if !defined( __BORLANDC__ )
+	size_t buffer_size    = 0;
+#endif
+
 	if( ( stdio_mode != _IOFBF )
 	 && ( stdio_mode != _IOLBF )
 	 && ( stdio_mode != _IONBF ) )
@@ -54,11 +58,15 @@ int vsbsdltools_output_initialize(
 		return( -1 );
 	}
 #if !defined( __BORLANDC__ )
+	if( stdio_mode != _IONBF )
+	{
+		buffer_size = BUFSIZ;
+	}
 	if( setvbuf(
 	     stdout,
 	     NULL,
 	     stdio_mode,
-	     0 ) != 0 )
+	     buffer_size ) != 0 )
 	{
 		libcerror_error_set(
 		 error,
@@ -73,7 +81,7 @@ int vsbsdltools_output_initialize(
 	     stderr,
 	     NULL,
 	     stdio_mode,
-	     0 ) != 0 )
+	     buffer_size ) != 0 )
 	{
 		libcerror_error_set(
 		 error,
@@ -128,10 +136,10 @@ void vsbsdltools_output_version_fprint(
 	{
 		return;
 	}
-        fprintf(
+	fprintf(
 	 stream,
 	 "%s %s\n\n",
-         program,
+	 program,
 	 LIBVSBSDL_VERSION_STRING );
 }
 
@@ -149,10 +157,10 @@ void vsbsdltools_output_version_detailed_fprint(
 	{
 		return;
 	}
-        fprintf(
+	fprintf(
 	 stream,
 	 "%s %s (libvsbsdl %s",
-         program,
+	 program,
 	 LIBVSBSDL_VERSION_STRING,
 	 LIBVSBSDL_VERSION_STRING );
 
@@ -166,7 +174,7 @@ void vsbsdltools_output_version_detailed_fprint(
 	 ", libbfio %s",
 	 LIBBFIO_VERSION_STRING );
 
-        fprintf(
+	fprintf(
 	 stream,
 	 ")\n\n" );
 }

@@ -1,6 +1,6 @@
 # Tests library functions and types.
 
-$LibraryTests = "disklabel error io_handle notify partition_entry sector_data"
+$LibraryTests = "debug disklabel error io_handle notify partition_entry sector_data"
 $LibraryTestsWithInput = "partition support volume"
 $OptionSets = "" -split " "
 

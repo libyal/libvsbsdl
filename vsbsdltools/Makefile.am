@@ -19,9 +19,9 @@ bin_PROGRAMS = \
 
 vsbsdlinfo_SOURCES = \
 	info_handle.c info_handle.h \
+	vsbsdlinfo.c \
 	vsbsdltools_getopt.c vsbsdltools_getopt.h \
 	vsbsdltools_i18n.h \
-	vsbsdlinfo.c \
 	vsbsdltools_libbfio.h \
 	vsbsdltools_libcerror.h \
 	vsbsdltools_libclocale.h \

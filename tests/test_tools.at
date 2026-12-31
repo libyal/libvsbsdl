@@ -240,7 +240,7 @@ SETUP_HELPER_FUNCTIONS
 
 RUN_TEST_BINARIES(
   [SKIP_TOOLS_TESTS],
-  [tools_info_handle tools_output tools_signal])
+  [tools_getopt tools_info_handle tools_output tools_signal])
 
 RUN_TEST_VSBSDLTOOL_AND_COMPARE_STDOUT(
   [vsbsdlinfo],
@@ -347,3 +347,33 @@ m4_foreach_w(
     [ignore])
 
   AT_CLEANUP])
+
+AT_SETUP([vsbsdlinfo with offset option and missing source])
+
+AT_SKIP_IF(
+  [test -n "${SKIP_TOOLS_TESTS}" || test -n "${SKIP_TOOLS_END_TO_END_TESTS}"])
+
+TEST_FILE=`ath_fn_resolve_test_file "$abs_srcdir/data/vsbsdlinfo_missing_source"`
+
+AT_CHECK(
+  [ath_fn_run_vsbsdltools_binary vsbsdlinfo -o 0 "${TEST_FILE}" > /dev/null 2> /dev/null],
+  [1],
+  [ignore],
+  [ignore])
+
+AT_CLEANUP
+
+AT_SETUP([vsbsdlinfo with invalid offset option and missing source])
+
+AT_SKIP_IF(
+  [test -n "${SKIP_TOOLS_TESTS}" || test -n "${SKIP_TOOLS_END_TO_END_TESTS}"])
+
+TEST_FILE=`ath_fn_resolve_test_file "$abs_srcdir/data/vsbsdlinfo_missing_source"`
+
+AT_CHECK(
+  [ath_fn_run_vsbsdltools_binary vsbsdlinfo -o invalid "${TEST_FILE}" > /dev/null 2> /dev/null],
+  [1],
+  [ignore],
+  [ignore])
+
+AT_CLEANUP

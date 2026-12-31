@@ -101,17 +101,20 @@ int vsbsdltools_system_string_copy_from_64_bit_in_decimal(
 	}
 	*value_64bit = 0;
 
-	if( string[ string_index ] == (system_character_t) '-' )
+	if( string_size > 0 )
 	{
-		string_index++;
-		maximum_string_index++;
+		if( string[ string_index ] == (system_character_t) '-' )
+		{
+			string_index++;
+			maximum_string_index++;
 
-		sign = -1;
-	}
-	else if( string[ string_index ] == (system_character_t) '+' )
-	{
-		string_index++;
-		maximum_string_index++;
+			sign = -1;
+		}
+		else if( string[ string_index ] == (system_character_t) '+' )
+		{
+			string_index++;
+			maximum_string_index++;
+		}
 	}
 	while( string_index < string_size )
 	{
@@ -143,7 +146,7 @@ int vsbsdltools_system_string_copy_from_64_bit_in_decimal(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 			 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
-			 "%s: unsupported character value: %" PRIc_SYSTEM " at index: %d.",
+			 "%s: unsupported character value: %" PRIc_SYSTEM " at index: %" PRIzu ".",
 			 function,
 			 string[ string_index ],
 			 string_index );
@@ -394,6 +397,17 @@ int info_handle_set_volume_offset(
 
 		return( -1 );
 	}
+	if( string == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid string.",
+		 function );
+
+		return( -1 );
+	}
 	string_length = system_string_length(
 	                 string );
 
@@ -440,6 +454,17 @@ int info_handle_open_input(
 
 		return( -1 );
 	}
+	if( filename == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid filename.",
+		 function );
+
+		return( -1 );
+	}
 	filename_length = system_string_length(
 	                   filename );
 
@@ -476,7 +501,7 @@ int info_handle_open_input(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_IO,
 		 LIBCERROR_IO_ERROR_OPEN_FAILED,
-		 "%s: unable to open set volume offset.",
+		 "%s: unable to set volume offset.",
 		 function );
 
 		return( -1 );

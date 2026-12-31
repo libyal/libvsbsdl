@@ -210,7 +210,6 @@ int main( int argc, char * const argv[] )
 
 				break;
 
-
 			case (system_integer_t) 'v':
 				verbose = 1;
 

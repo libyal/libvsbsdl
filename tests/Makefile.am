@@ -35,6 +35,7 @@ check_SCRIPTS = \
 	pyvsbsdl_test_volume.py
 
 check_PROGRAMS = \
+	vsbsdl_test_debug \
 	vsbsdl_test_disklabel \
 	vsbsdl_test_error \
 	vsbsdl_test_io_handle \
@@ -43,10 +44,34 @@ check_PROGRAMS = \
 	vsbsdl_test_partition_entry \
 	vsbsdl_test_sector_data \
 	vsbsdl_test_support \
+	vsbsdl_test_tools_getopt \
 	vsbsdl_test_tools_info_handle \
 	vsbsdl_test_tools_output \
 	vsbsdl_test_tools_signal \
 	vsbsdl_test_volume
+
+vsbsdl_test_debug_SOURCES = \
+	vsbsdl_test_debug.c \
+	vsbsdl_test_functions.c vsbsdl_test_functions.h \
+	vsbsdl_test_libbfio.h \
+	vsbsdl_test_libcerror.h \
+	vsbsdl_test_libclocale.h \
+	vsbsdl_test_libuna.h \
+	vsbsdl_test_libvsbsdl.h \
+	vsbsdl_test_macros.h \
+	vsbsdl_test_unused.h
+
+vsbsdl_test_debug_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
+	../libvsbsdl/libvsbsdl.la \
+	@LIBCERROR_LIBADD@
 
 vsbsdl_test_disklabel_SOURCES = \
 	vsbsdl_test_disklabel.c \
@@ -92,6 +117,7 @@ vsbsdl_test_io_handle_LDADD = \
 	@LIBCERROR_LIBADD@
 
 vsbsdl_test_notify_SOURCES = \
+	vsbsdl_test_function_hooks.c vsbsdl_test_function_hooks.h \
 	vsbsdl_test_libcerror.h \
 	vsbsdl_test_libvsbsdl.h \
 	vsbsdl_test_macros.h \
@@ -191,9 +217,21 @@ vsbsdl_test_support_LDADD = \
 	../libvsbsdl/libvsbsdl.la \
 	@LIBCERROR_LIBADD@
 
+vsbsdl_test_tools_getopt_SOURCES = \
+	../vsbsdltools/vsbsdltools_getopt.c ../vsbsdltools/vsbsdltools_getopt.h \
+	vsbsdl_test_macros.h \
+	vsbsdl_test_tools_getopt.c \
+	vsbsdl_test_unused.h
+
+vsbsdl_test_tools_getopt_LDADD = \
+	@LIBCNOTIFY_LIBADD@ \
+	../libvsbsdl/libvsbsdl.la \
+	@LIBCERROR_LIBADD@
+
 vsbsdl_test_tools_info_handle_SOURCES = \
 	../vsbsdltools/info_handle.c ../vsbsdltools/info_handle.h \
 	vsbsdl_test_libcerror.h \
+	vsbsdl_test_libvsbsdl.h \
 	vsbsdl_test_macros.h \
 	vsbsdl_test_memory.c vsbsdl_test_memory.h \
 	vsbsdl_test_tools_info_handle.c \
@@ -213,6 +251,7 @@ vsbsdl_test_tools_info_handle_LDADD = \
 
 vsbsdl_test_tools_output_SOURCES = \
 	../vsbsdltools/vsbsdltools_output.c ../vsbsdltools/vsbsdltools_output.h \
+	vsbsdl_test_function_hooks.c vsbsdl_test_function_hooks.h \
 	vsbsdl_test_libcerror.h \
 	vsbsdl_test_macros.h \
 	vsbsdl_test_tools_output.c \
@@ -225,6 +264,7 @@ vsbsdl_test_tools_output_LDADD = \
 
 vsbsdl_test_tools_signal_SOURCES = \
 	../vsbsdltools/vsbsdltools_signal.c ../vsbsdltools/vsbsdltools_signal.h \
+	vsbsdl_test_function_hooks.c vsbsdl_test_function_hooks.h \
 	vsbsdl_test_libcerror.h \
 	vsbsdl_test_macros.h \
 	vsbsdl_test_tools_signal.c \

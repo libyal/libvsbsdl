@@ -27,6 +27,7 @@
 #include <stdlib.h>
 #endif
 
+#include "vsbsdl_test_function_hooks.h"
 #include "vsbsdl_test_libcerror.h"
 #include "vsbsdl_test_libvsbsdl.h"
 #include "vsbsdl_test_macros.h"
@@ -70,10 +71,60 @@ int vsbsdl_test_notify_set_stream(
 	 "error",
 	 error );
 
+#if defined( HAVE_VSBSDL_TEST_FUNCTION_HOOKS )
 	/* Test error cases
 	 */
-	/* TODO test libcnotify_stream_set failure
+	result = libvsbsdl_notify_stream_open(
+	          "notify_stream.log",
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	vsbsdl_test_fclose_attempts_before_fail = 0;
+
+	result = libvsbsdl_notify_set_stream(
+	          NULL,
+	          &error );
+
+	if( vsbsdl_test_fclose_attempts_before_fail != -1 )
+	{
+		vsbsdl_test_fclose_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSBSDL_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Close the stream left open by the failed close attempt
 	 */
+	result = libvsbsdl_notify_stream_close(
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+#endif /* defined( HAVE_VSBSDL_TEST_FUNCTION_HOOKS ) */
 
 	return( 1 );
 
@@ -176,10 +227,59 @@ int vsbsdl_test_notify_stream_close(
 	 "error",
 	 error );
 
+#if defined( HAVE_VSBSDL_TEST_FUNCTION_HOOKS )
 	/* Test error cases
 	 */
-	/* TODO test libcnotify_stream_close failure
+	result = libvsbsdl_notify_stream_open(
+	          "notify_stream.log",
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	vsbsdl_test_fclose_attempts_before_fail = 0;
+
+	result = libvsbsdl_notify_stream_close(
+	          &error );
+
+	if( vsbsdl_test_fclose_attempts_before_fail != -1 )
+	{
+		vsbsdl_test_fclose_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSBSDL_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Close the stream left open by the failed close attempt
 	 */
+	result = libvsbsdl_notify_stream_close(
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+#endif /* defined( HAVE_VSBSDL_TEST_FUNCTION_HOOKS ) */
 
 	return( 1 );
 
@@ -209,19 +309,19 @@ int main(
 
 	VSBSDL_TEST_RUN(
 	 "libvsbsdl_notify_set_verbose",
-	 vsbsdl_test_notify_set_verbose )
+	 vsbsdl_test_notify_set_verbose );
 
 	VSBSDL_TEST_RUN(
 	 "libvsbsdl_notify_set_stream",
-	 vsbsdl_test_notify_set_stream )
+	 vsbsdl_test_notify_set_stream );
 
 	VSBSDL_TEST_RUN(
 	 "libvsbsdl_notify_stream_open",
-	 vsbsdl_test_notify_stream_open )
+	 vsbsdl_test_notify_stream_open );
 
 	VSBSDL_TEST_RUN(
 	 "libvsbsdl_notify_stream_close",
-	 vsbsdl_test_notify_stream_close )
+	 vsbsdl_test_notify_stream_close );
 
 	return( EXIT_SUCCESS );
 
